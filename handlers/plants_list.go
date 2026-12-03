@@ -50,6 +50,9 @@ func plantGroup(status string, active bool) string {
 	}
 }
 
+// plantGroupSQL is plantGroup in SQL, over plant_status ps.
+const plantGroupSQL = `CASE WHEN ps.active <> 0 THEN 'living' WHEN ps.status = 'Dead' THEN 'dead' ELSE 'harvested' END`
+
 // LoadPlantsList returns every plant for the Plants page.
 func LoadPlantsList(db *sql.DB) ([]PlantListRow, error) {
 	base, err := LoadNotebookPlants(db) // stage history, tent, latest photo

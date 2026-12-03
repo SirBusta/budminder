@@ -349,6 +349,31 @@ func TestGetAdjacentPlantIDs(t *testing.T) {
 		assert.Equal(t, 0, prev, "living plant must not see the dead plant as prev")
 		assert.Equal(t, 0, next)
 	})
+
+	t.Run("harvested and dead plants are separate groups", func(t *testing.T) {
+		t.Parallel()
+		db := testutil.NewTestDB(t)
+		breederID := testutil.SeedBreeder(t, db, "B")
+		strainID := testutil.SeedStrain(t, db, breederID, "S")
+		zoneID := testutil.SeedZone(t, db, "Z")
+
+		// Like the Plants page's Harvested and Dead tabs: a dead plant started
+		// between two drying ones is not their neighbor.
+		pm1 := adjPlant(t, db, "PM #1", "2026-07-01", "Drying", strainID, zoneID)
+		dead := adjPlant(t, db, "OG Kush", "2026-07-05", "Dead", strainID, zoneID)
+		pm2 := adjPlant(t, db, "PM #2", "2026-07-10", "Curing", strainID, zoneID)
+		done := adjPlant(t, db, "Done", "2026-07-20", "Success", strainID, zoneID)
+
+		prev, next := handlers.GetAdjacentPlantIDs(db, pm1)
+		assert.Equal(t, 0, prev)
+		assert.Equal(t, pm2, next, "next of a drying plant skips the dead one")
+		prev, next = handlers.GetAdjacentPlantIDs(db, pm2)
+		assert.Equal(t, pm1, prev)
+		assert.Equal(t, done, next, "Success is in the harvested group too")
+		prev, next = handlers.GetAdjacentPlantIDs(db, dead)
+		assert.Equal(t, 0, prev)
+		assert.Equal(t, 0, next, "a dead plant only steps to other dead plants")
+	})
 }
 
 // ---------------------------------------------------------------------------

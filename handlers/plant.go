@@ -1388,19 +1388,20 @@ func DeadPlantsHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, plants)
 }
 
-// GetAdjacentPlantIDs returns the prev and next plant IDs within the same status group,
-// ordered by start_dt then name. Returns 0, 0 when there is no adjacent plant.
+// GetAdjacentPlantIDs returns the prev and next plant IDs within the same group
+// as the Plants page's tabs (growing, harvested, dead; plantGroup), ordered by
+// start_dt then name. Returns 0, 0 when there is no adjacent plant.
 func GetAdjacentPlantIDs(db *sql.DB, currentID int) (prevID, nextID int) {
 	fieldLogger := logger.Log.WithField("func", "GetAdjacentPlantIDs")
 
-	// Partition plants into status groups (active/not active),
-	// then use LAG/LEAD to get the neighbors of the requested plant.
+	// Partition plants into the Plants page's groups, then use LAG/LEAD to
+	// get the neighbors of the requested plant.
 	const query = `
 		WITH ranked AS (
 			SELECT
 				p.id,
-				LAG(p.id)  OVER (PARTITION BY ps.active ORDER BY p.start_dt, p.name) AS prev_id,
-				LEAD(p.id) OVER (PARTITION BY ps.active ORDER BY p.start_dt, p.name) AS next_id
+				LAG(p.id)  OVER (PARTITION BY ` + plantGroupSQL + ` ORDER BY p.start_dt, p.name) AS prev_id,
+				LEAD(p.id) OVER (PARTITION BY ` + plantGroupSQL + ` ORDER BY p.start_dt, p.name) AS next_id
 			FROM plant p
 			JOIN plant_status_log psl ON p.id = psl.plant_id
 			JOIN plant_status ps      ON psl.status_id = ps.id
