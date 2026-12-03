@@ -23,7 +23,7 @@
     // cells showing 0.5.
     const RANGES = { seedling: [2, 4, 6, 8, 10, 14], veg: [5, 7, 9, 11, 13, 17], flower: [7, 10, 12, 15, 17, 23] };
     const STAGES = ["seedling", "veg", "flower"];
-    const STAGE_NAME = { seedling: T.seedling_label, veg: T.veg_label, flower: T.flower_label, drying: T.drying_label };
+    const STAGE_NAME = { seedling: T.seedling_label, veg: T.veg_label, flower: T.flower_label, drying: T.drying_label, curing: T.curing_label };
     const PHASE_NAME = { stretch: T.cl_stretch, bloom: T.cl_bloom, ripen: T.cl_ripen };
 
     const $ = id => document.getElementById(id);
@@ -184,7 +184,7 @@
         if (z) {
             const s = chartStage(z);
             if (s) st.stage = s;
-            else if (z.stage === "drying") st.stage = "flower";
+            else if (z.stage === "drying" || z.stage === "curing") st.stage = "flower";
             st.offsetF = zoneOffF(z);
         }
         draw();

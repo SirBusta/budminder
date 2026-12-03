@@ -4830,6 +4830,11 @@ body.bm-tour-open { overflow: hidden; }
 .ct-lbl .dot, .ct-lbl .u { visibility: hidden; }
 .ct-row.now { background: rgba(22, 163, 74, .06); }
 [data-bs-theme="dark"] .ct-row.now { background: rgba(74, 222, 128, .07); }
+/* VPD tab: Drying and Curing, which VPD does not check, faded, with links to the other tabs */
+.ct-row.na .ct-st b { color: var(--sx-muted); }
+.ct-na { font-size: .82rem; color: var(--sx-muted); }
+.ct-na i { margin-right: .3rem; }
+.ct-na a { font-weight: 600; }
 .ct-st b { font-size: .88rem; }
 .ct-st small { display: block; color: var(--sx-muted); font-size: .74rem; }
 .ct-st .wk { width: 3.2ch; padding: 0 .15rem; font-size: .74rem; text-align: center; border: 1px solid var(--sx-line); border-radius: 4px; background: var(--sx-card); color: var(--sx-ink); }

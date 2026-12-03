@@ -36,7 +36,7 @@ type vpdZone struct {
 }
 
 // vpdTextKeys are the translations the page script needs besides vp_*.
-var vpdTextKeys = []string{"seedling_label", "veg_label", "flower_label", "drying_label",
+var vpdTextKeys = []string{"seedling_label", "veg_label", "flower_label", "drying_label", "curing_label",
 	"cl_stretch", "cl_bloom", "cl_ripen", "cl_week_n", "edit_zone"}
 
 // VPDChartPageData builds the VPD chart's page data.

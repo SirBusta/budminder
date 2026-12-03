@@ -27,7 +27,8 @@ used three parts.
 
 ### Changed
 
-- Plants: the **Move to Drying** and **Move to Curing** windows ask where the plant will dry or cure. Choosing another tent or zone moves the plant there, and BudMinder checks that zone's climate sensors against the Drying limits instead of the grow tent's.
+- Plants: the **Move to Drying** and **Move to Curing** windows ask where the plant will dry or cure. Choosing another tent or zone moves the plant there, and BudMinder checks that zone's climate sensors against the Drying or Curing limits instead of the grow tent's.
+- Settings > Grow setup: **Curing** has its own row of limits on the **Temperature** and **Humidity** tabs. Before, curing plants used the Drying limits. After the update, Curing starts with your Drying values. The **VPD** tab shows Drying and Curing in one row with links to the Temperature and Humidity tabs, because BudMinder does not check VPD during these stages.
 
 ### Fixed
 

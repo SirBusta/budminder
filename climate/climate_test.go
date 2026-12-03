@@ -138,6 +138,20 @@ func TestStage(t *testing.T) {
 	if zs.Stage != Drying || zs.Week != 1 {
 		t.Errorf("drying only: %+v", zs)
 	}
+	// Drying and curing plants together: two stages, the plant furthest along
+	// (Curing) by default, or the chosen one.
+	cure := Plant{ID: 7, Status: "Curing", StatusOrder: 7, Since: day("2026-10-27")}
+	zs = Stage([]Plant{dry, cure, veg}, 0, now, chicago)
+	if zs.Stage != Veg {
+		t.Errorf("curing skipped while others grow: %+v", zs)
+	}
+	zs = Stage([]Plant{dry, cure}, 0, now, chicago)
+	if zs.Stage != Curing || !zs.Mixed || zs.Plant.ID != 7 {
+		t.Errorf("drying and curing: %+v", zs)
+	}
+	if zs = Stage([]Plant{dry, cure}, 4, now, chicago); zs.Stage != Drying {
+		t.Errorf("chosen drying plant: %+v", zs)
+	}
 	if zs = Stage([]Plant{germ}, 0, now, chicago); zs.Stage != Seedling {
 		t.Errorf("germinating = seedling: %+v", zs)
 	}

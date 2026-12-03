@@ -55,7 +55,9 @@
         if (st !== "flower" || !phases[k]) return { stage: st, phase: "" };
         return { stage: st, phase: phaseOf(z.now.stage.week || 1) };
     }
-    const lightsPart = (z, stage, k) => stage === "drying" ? "off" : (!z.now.lights_on && split[k] ? "off" : "on");
+    // Drying and Curing: always lights off, and VPD is not checked.
+    const harvested = stage => stage === "drying" || stage === "curing";
+    const lightsPart = (z, stage, k) => harvested(stage) ? "off" : (!z.now.lights_on && split[k] ? "off" : "on");
     const limitsOnly = k => k !== "vpd" && !byStage[k];
     // The Low, Target and High in use for a zone now, in stored units.
     function rangeFor(z, k) {
@@ -72,7 +74,10 @@
             s.push({ stage: "flower", phase: "bloom", name: T.bloom, sub: true, wk: fill(T.weeksFrom, { n: weeks[0] + 1 }) + `<input class="wk" data-wk="1" value="${weeks[1]}" aria-label="${esc(T.bloom)}">` });
             s.push({ stage: "flower", phase: "ripen", name: T.ripen, sub: true, wk: esc(fill(T.weekOn, { n: weeks[1] + 1 })) });
         } else s.push({ stage: "flower", phase: "", name: T.flower });
-        if (m !== "vpd") s.push({ stage: "drying", phase: "", name: T.drying, wk: esc(T.lightsOff) });
+        if (m !== "vpd") {
+            s.push({ stage: "drying", phase: "", name: T.drying, wk: esc(T.lightsOff) });
+            s.push({ stage: "curing", phase: "", name: T.curing, wk: esc(T.lightsOff) });
+        } else s.push({ na: true, name: T.harvestStages }); // one faded row: VPD is not checked
         return s;
     }
 
@@ -103,7 +108,7 @@
             `<span class="u">${UNIT[m].unit}</span></div></div></div>`;
     }
     function tags(s) {
-        return watched.filter(z => { const r = rowOf(z, m); return r.stage === s.stage && r.phase === s.phase; })
+        return watched.filter(z => { const r = rowOf(z, m); return s.na ? harvested(r.stage) : r.stage === s.stage && r.phase === s.phase; })
             .map(z => `<span class="ct-nowtag" title="${esc(fill(T.inStage, { zone: z.name }))}"><i class="fa-solid fa-tent"></i>${esc(z.name)}</span>`).join("");
     }
     function render() {
@@ -127,10 +132,12 @@
         const on = `<i class="fa-solid fa-sun"></i> ${esc(T.on)}`, off = `<i class="fa-solid fa-moon"></i> ${esc(T.off)}`;
         for (const s of stages()) {
             const tg = s.head ? "" : tags(s);
-            h += `<div class="ct-row${tg ? " now" : ""}"><div class="ct-st${s.sub ? " ct-sub" : ""}"><b>${esc(s.name)}</b>${tg}` +
+            h += `<div class="ct-row${tg ? " now" : ""}${s.na ? " na" : ""}"><div class="ct-st${s.sub ? " ct-sub" : ""}"><b>${esc(s.name)}</b>${tg}` +
                 (s.wk ? `<small>${s.wk}</small>` : "") + `</div>`;
             if (s.head) h += `<div class="ct-span"></div>`;
-            else if (s.stage === "drying") h += `<div class="ct-span">${cell("drying", "", "off", off)}</div>`;
+            else if (s.na) h += `<div class="ct-span ct-na"><i class="fa-solid fa-circle-minus"></i>${esc(T.vpdHarvest)
+                .replace("{temp}", `<a href="#" data-tab="temp">${esc(T.temp)}</a>`).replace("{rh}", `<a href="#" data-tab="rh">${esc(T.rh)}</a>`)}</div>`;
+            else if (harvested(s.stage)) h += `<div class="ct-span">${cell(s.stage, "", "off", off)}</div>`;
             else if (night) h += `<div>${cell(s.stage, s.phase, "on", on)}</div><div>${cell(s.stage, s.phase, "off", off)}</div>`;
             else h += `<div class="ct-span">${cell(s.stage, s.phase, "on", "")}</div>`;
             h += `</div>`;
@@ -213,14 +220,15 @@
         const stageTxt = rw.stage === "flower"
             ? (rw.phase ? fill(T.flowerPhase, { phase: T[rw.phase] }) : T.flower) + " (" + fill(T.week, { n: z.now.stage.week }) + ")"
             : T[rw.stage];
-        const lightTxt = z.now.scheduled || rw.stage === "drying"
-            ? ` · <i class="fa-solid ${part === "off" && rw.stage !== "drying" || !z.now.lights_on ? "fa-moon" : "fa-sun ct-sun"}"></i> ${esc(z.now.lights_on && rw.stage !== "drying" ? T.lightsOn : T.lightsOff)}` : "";
+        const dry = harvested(rw.stage);
+        const lightTxt = z.now.scheduled || dry
+            ? ` · <i class="fa-solid ${part === "off" && !dry || !z.now.lights_on ? "fa-moon" : "fa-sun ct-sun"}"></i> ${esc(z.now.lights_on && !dry ? T.lightsOn : T.lightsOff)}` : "";
         const f = v => v.toFixed(UNIT[m].dp);
         const head = (cls, ic, txt) => `<div class="ct-pv-h"><span>${esc(fill(T.zoneNow, { zone: z.name }))} · ${esc(stageTxt)}${lightTxt}</span>` +
             `<span class="st ${cls}"><i class="fa-solid ${ic} me-1"></i>${esc(T[m])} ${f(now)}${m === "rh" ? "" : " "}${UNIT[m].unit}: ${esc(txt)}</span></div>`;
         const r = shown(m, rangeFor(z, m)), [lo, t, hi] = r;
         if (lo == null && t == null && hi == null) {
-            $("clPv").innerHTML = head("", "fa-circle-minus", T.pvNoneSet) + `<div class="ct-band tr"><div class="ax-b"></div><span class="mk" style="left:50%">${f(now)}</span></div>`;
+            $("clPv").innerHTML = head("", "fa-circle-minus", m === "vpd" && dry ? fill(T.pvNotChecked, { stage: T[rw.stage] }) : T.pvNoneSet) + `<div class="ct-band tr"><div class="ax-b"></div><span class="mk" style="left:50%">${f(now)}</span></div>`;
             return;
         }
         const pos = scale(m, r, now), reached = (lo != null && now <= lo) || (hi != null && now >= hi);
@@ -273,7 +281,7 @@
         if (!stage) return `<div class="ax-zone"><div class="ax-zone-h">${name}<span class="ax-pill"><i class="fa-solid fa-circle-minus me-1"></i>${esc(T.zNoPlants)}</span></div></div>`;
         let stageTxt = T[stage];
         if (stage === "flower") stageTxt += ", " + fill(T.week, { n: z.now.stage.week });
-        const lit = z.now.scheduled || stage === "drying";
+        const lit = z.now.scheduled || harvested(stage);
         const lightTxt = lit ? ` · <i class="fa-solid ${z.now.lights_on ? "fa-sun" : "fa-moon"}"></i> ${esc(z.now.lights_on ? T.lightsOn : T.lightsOff)}` : "";
         const sensors = Object.keys(z.now.sensors || {});
         if (!sensors.length && !z.light_sensor_id) {
@@ -284,7 +292,7 @@
         }
         let h = `<div class="ax-zone"><div class="ax-zone-h">${name}<span>${esc(stageTxt)}${lightTxt}</span>${zonePill(z)}</div>`;
         for (const k of MEASURES) {
-            if (!z.now.sensors[k] || (k === "vpd" && stage === "drying")) continue;
+            if (!z.now.sensors[k] || (k === "vpd" && harvested(stage))) continue;
             const rd = z.readings[k], v = rd && rd.value != null && !rd.stale ? toDisp(k, rd.value) : null;
             const r = shown(k, rangeFor(z, k)), bad = v != null && ((r[0] != null && v <= r[0]) || (r[2] != null && v >= r[2]));
             const label = `<div class="n"><b>${esc(T[k])}</b>${v == null ? `<span class="text-muted">—</span>` : `<span class="${bad ? "bad" : ""}">${v.toFixed(UNIT[k].dp)}${k === "rh" ? "" : " "}${UNIT[k].unit}</span>`}</div>`;
@@ -328,7 +336,7 @@
         return Object.entries(rows).some(([rk, v]) => {
             const [stage, phase, k, lights] = rk.split("|");
             if (limitsOnly(k) || (v[0] == null && v[2] == null)) return false;
-            if (lights === "off" && stage !== "drying" && !split[k]) return false;
+            if (lights === "off" && !harvested(stage) && !split[k]) return false;
             return stage !== "flower" || (phase !== "") === phases[k];
         });
     }
@@ -435,6 +443,13 @@
         $("clMeasure").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
         render();
     });
+    // The VPD tab's Drying and Curing row links to the Temperature and Humidity tabs.
+    $("clGrid").addEventListener("click", e => {
+        const a = e.target.closest("[data-tab]");
+        if (!a) return;
+        e.preventDefault();
+        $("clMeasure").querySelector(`button[data-m="${a.dataset.tab}"]`).click();
+    });
     $("clNight").addEventListener("change", () => { split[m] = $("clNight").checked; render(); queue(); });
     $("clPhases").addEventListener("change", () => { phases[m] = $("clPhases").checked; render(); queue(); zonesTable(); });
     $("clByStage").addEventListener("change", () => { byStage[m] = $("clByStage").checked; render(); queue(); });
@@ -485,7 +500,7 @@
             if (!stage) { nc.innerHTML = `<span class="zn-now text-muted">—</span>`; return; }
             let txt = T[stage];
             if (stage === "flower") txt += ", " + fill(T.week, { n: z.now.stage.week });
-            const lit = z.now.scheduled || stage === "drying";
+            const lit = z.now.scheduled || harvested(stage);
             nc.innerHTML = `<span class="zn-now">` + (lit ? `<i class="fa-solid ${z.now.lights_on ? "fa-sun" : "fa-moon"}"></i>${esc(z.now.lights_on ? T.lightsOn : T.lightsOff)} · ` : "") + `${esc(txt)}</span>`;
         });
     }
@@ -526,7 +541,7 @@
     function expectedOn() {
         if (src === "none" || !cur) return null;
         const st = cur.now.stage.stage || "veg";
-        if (st === "drying") return false;
+        if (harvested(st)) return false;
         const tr = $("dzRows").querySelector(`tr[data-s="${st}"]`);
         if (!tr) return null;
         const a = tr.querySelector(".on").value, b = tr.querySelector(".off").value;

@@ -5,6 +5,7 @@ package handlers_test
 // light schedule and sensors, and coloring readings.
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -81,10 +82,13 @@ func TestClimate_FilledFromOldVPDRanges(t *testing.T) {
 	assert.InDelta(t, 60, *r.Target, 1e-9)
 	assert.InDelta(t, 55, *r.Low, 1e-9)
 	assert.InDelta(t, 65, *r.High, 1e-9)
+	// Curing starts with the same values.
+	r = targetOf(t, cs, climate.Curing, "", climate.Temp, "off")
+	assert.InDelta(t, 15.5556, *r.Target, 1e-4) // 60 °F
 	for _, x := range cs.Targets {
-		assert.False(t, x.Stage == climate.Drying && x.Measure == climate.VPD, "VPD does not apply to Drying")
+		assert.False(t, climate.Harvested(x.Stage) && x.Measure == climate.VPD, "VPD does not apply to Drying or Curing")
 	}
-	assert.Len(t, cs.Targets, 3*6*2+2)
+	assert.Len(t, cs.Targets, 3*6*2+4)
 	assert.Equal(t, [2]int{4, 8}, cs.PhaseWeeks)
 	assert.Equal(t, [3]bool{true, false, false}, cs.SplitLights)
 	assert.Equal(t, [3]bool{true, false, false}, cs.FlowerPhases)
@@ -116,6 +120,74 @@ func TestClimate_FilledFromOldVPDRanges(t *testing.T) {
 	assert.InDelta(t, 1.1, *r.Low, 1e-9)
 	assert.InDelta(t, 1.3, *r.Target, 1e-9)
 	assert.InDelta(t, 1.5, *r.High, 1e-9)
+}
+
+// An install from before Curing had its own rows: Curing gets copies of the
+// Drying rows, so curing plants keep the limits they had. Rows that exist
+// are left alone.
+func TestClimate_CuringCopiedFromDrying(t *testing.T) {
+	t.Parallel()
+	runCuringCopyChecks(t, testutil.NewTestDB(t))
+}
+
+// runCuringCopyChecks is shared with climate_postgres_test.go.
+func runCuringCopyChecks(t *testing.T, db *sql.DB) {
+	t.Helper()
+	require.NoError(t, handlers.EnsureClimateTargets(db))
+	_, err := db.Exec(`DELETE FROM climate_target WHERE status_id = (SELECT id FROM plant_status WHERE status = 'Curing')`)
+	require.NoError(t, err)
+	_, err = db.Exec(`UPDATE climate_target SET low = 50, target = NULL, high = 70
+		WHERE measure = 'rh' AND status_id = (SELECT id FROM plant_status WHERE status = 'Drying')`)
+	require.NoError(t, err)
+
+	require.NoError(t, handlers.EnsureClimateTargets(db))
+	cs, err := handlers.LoadClimate(db)
+	require.NoError(t, err)
+	r := targetOf(t, cs, climate.Curing, "", climate.RH, "off")
+	assert.InDelta(t, 50, *r.Low, 1e-9)
+	assert.Nil(t, r.Target)
+	assert.InDelta(t, 70, *r.High, 1e-9)
+	r = targetOf(t, cs, climate.Curing, "", climate.Temp, "off")
+	assert.InDelta(t, 15.5556, *r.Target, 1e-4)
+	assert.Len(t, cs.Targets, 3*6*2+4, "no VPD row for Curing")
+
+	// A Curing row that exists stays as it is.
+	_, err = db.Exec(`UPDATE climate_target SET low = 58 WHERE measure = 'rh' AND status_id = (SELECT id FROM plant_status WHERE status = 'Curing')`)
+	require.NoError(t, err)
+	require.NoError(t, handlers.EnsureClimateTargets(db))
+	cs, err = handlers.LoadClimate(db)
+	require.NoError(t, err)
+	assert.InDelta(t, 58, *targetOf(t, cs, climate.Curing, "", climate.RH, "off").Low, 1e-9)
+	assert.InDelta(t, 50, *targetOf(t, cs, climate.Drying, "", climate.RH, "off").Low, 1e-9)
+}
+
+// A zone of curing plants is checked against the Curing row, lights off,
+// and its VPD is not checked.
+func TestClimate_CuringZoneUsesCuringRow(t *testing.T) {
+	t.Parallel()
+	e := newSensorEnv(t)
+	require.NoError(t, handlers.EnsureClimateTargets(e.db))
+	box := testutil.SeedZone(t, e.db, "Cure box")
+	reading := func(kind, unit string, v float64) int {
+		id := testutil.SeedSensor(t, e.db, "acinfinity", "Cure", kind)
+		e.exec(t, `UPDATE sensors SET zone_id = $1, unit = $2 WHERE id = $3`, box, unit, id)
+		e.exec(t, `INSERT INTO sensor_data (sensor_id, value, create_dt) VALUES ($1, $2, $3)`, id, v, time.Now().UTC().Format("2006-01-02 15:04:05"))
+		return id
+	}
+	hum := reading("ACI.1.2", "%", 57)
+	vpd := reading("ACI.1.3", "kPa", 0.9)
+	livingPlant(t, e, "Jarred", box, "Curing")
+	e.exec(t, `UPDATE zones SET vpd_humidity_sensor_id = $1, vpd_source = 'sensor', vpd_sensor_id = $2 WHERE id = $3`, hum, vpd, box)
+	e.exec(t, `UPDATE climate_target SET low = 58, target = 62, high = 66
+		WHERE measure = 'rh' AND status_id = (SELECT id FROM plant_status WHERE status = 'Curing')`)
+
+	checks := handlers.ClimateChecks(e.db, handlers.ListManagedSensors(e.db, 60), time.UTC)
+	assert.Equal(t, climate.Reached, checks[hum].State, "57% is under Curing's Low 58, though inside Drying's 55-65")
+	assert.InDelta(t, 62, *checks[hum].Range.Target, 1e-9)
+	assert.Equal(t, climate.None, checks[vpd].State)
+	assert.Nil(t, checks[vpd].Range.Low)
+	assert.Nil(t, checks[vpd].Range.Target)
+	assert.Contains(t, e.page(t, "/settings"), `"stage":"curing"`)
 }
 
 func TestClimate_SaveCard(t *testing.T) {

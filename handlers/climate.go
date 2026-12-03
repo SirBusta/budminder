@@ -71,7 +71,7 @@ type climateKey struct{ stage, phase, measure, lights string }
 
 // climateRows lists every row the card has: each measure for Seedling, Veg,
 // Flower (whole and each phase) with lights on and off, and temperature and
-// humidity for Drying (lights off). VPD doesn't apply to Drying.
+// humidity for Drying and Curing (lights off). VPD doesn't apply to them.
 func climateRows() []climateKey {
 	var out []climateKey
 	for _, m := range climateMeasures {
@@ -82,7 +82,7 @@ func climateRows() []climateKey {
 			}
 		}
 		if m != climate.VPD {
-			out = append(out, climateKey{climate.Drying, "", m, "off"})
+			out = append(out, climateKey{climate.Drying, "", m, "off"}, climateKey{climate.Curing, "", m, "off"})
 		}
 	}
 	return out
@@ -108,7 +108,7 @@ var climateDefaultLimits = map[string]map[string][2]float64{
 	climate.RH:   {climate.Seedling: {55, 90}, climate.Veg: {45, 85}, climate.Flower: {30, 70}},
 }
 
-// Drying starts with all three values, in °F and %.
+// Drying and Curing start with all three values, in °F and %.
 var climateDefaultDrying = [3]float64{55, 60, 65}
 
 // The limits with Targets and limits by stage turned off: the widest of the
@@ -126,7 +126,7 @@ func climateDefault(k climateKey) climate.Range {
 		}
 		return &v
 	}
-	if k.stage == climate.Drying {
+	if climate.Harvested(k.stage) {
 		d := climateDefaultDrying
 		return climate.Range{Low: val(d[0]), Target: val(d[1]), High: val(d[2])}
 	}
@@ -180,10 +180,14 @@ func statusIDs(q interface {
 // after migration 046, and after restoring a backup made before it. VPD keeps
 // each stage's old Low and High as limits if someone changed them from the 019
 // defaults, with the default Target (halfway when that isn't between them).
+// A table from before Curing had its own rows gets them as copies of Drying's.
 func EnsureClimateTargets(db *sql.DB) error {
 	var n int
-	if err := db.QueryRow("SELECT COUNT(*) FROM climate_target").Scan(&n); err != nil || n > 0 {
+	if err := db.QueryRow("SELECT COUNT(*) FROM climate_target").Scan(&n); err != nil {
 		return err
+	}
+	if n > 0 {
+		return copyDryingToCuring(db)
 	}
 	ids, err := statusIDs(db)
 	if err != nil {
@@ -241,6 +245,27 @@ func EnsureClimateTargets(db *sql.DB) error {
 		}
 	}
 	return tx.Commit()
+}
+
+// copyDryingToCuring gives Curing the Drying rows it has no row for. Until
+// 2.10 curing plants used the Drying limits, so an update changes nothing
+// until someone edits the Curing row.
+func copyDryingToCuring(db *sql.DB) error {
+	ids, err := statusIDs(db)
+	if err != nil {
+		return err
+	}
+	dry, okD := ids[climate.Drying]
+	cure, okC := ids[climate.Curing]
+	if !okD || !okC {
+		return nil
+	}
+	_, err = db.Exec(`INSERT INTO climate_target (status_id, phase, measure, lights, low, target, high)
+		SELECT $1, d.phase, d.measure, d.lights, d.low, d.target, d.high FROM climate_target d
+		WHERE d.status_id = $2 AND d.measure <> $3
+		  AND NOT EXISTS (SELECT 1 FROM climate_target c WHERE c.status_id = $1 AND c.phase = d.phase AND c.measure = d.measure AND c.lights = d.lights)`,
+		cure, dry, climate.VPD)
+	return err
 }
 
 func settingBool(db *sql.DB, name string, def bool) bool {
@@ -353,7 +378,7 @@ func LoadClimate(db *sql.DB) (ClimateSettings, error) {
 			return cs, err
 		}
 		t.Stage = stageOf[status]
-		if t.Stage == "" || t.Stage == climate.Drying && t.Measure == climate.VPD {
+		if t.Stage == "" || climate.Harvested(t.Stage) && t.Measure == climate.VPD {
 			continue
 		}
 		t.Low, t.Target, t.High = nullPtr(lo), nullPtr(tg), nullPtr(hi)
@@ -509,7 +534,7 @@ func (cs ClimateSettings) rangeNow(measure, stage, phase string, lightsOn bool) 
 	}
 	i := measureIndex(measure)
 	lights := "on"
-	if stage == climate.Drying || !lightsOn && cs.SplitLights[i] {
+	if climate.Harvested(stage) || !lightsOn && cs.SplitLights[i] {
 		lights = "off"
 	}
 	if stage != climate.Flower || !cs.FlowerPhases[i] {
@@ -538,7 +563,7 @@ func (cs ClimateSettings) anyLimit() bool {
 		if !cs.byStage(t.Measure) || t.Low == nil && t.High == nil {
 			continue
 		}
-		if t.Lights == "off" && t.Stage != climate.Drying && !cs.SplitLights[i] {
+		if t.Lights == "off" && !climate.Harvested(t.Stage) && !cs.SplitLights[i] {
 			continue
 		}
 		if t.Stage == climate.Flower && (t.Phase != "") != cs.FlowerPhases[i] {

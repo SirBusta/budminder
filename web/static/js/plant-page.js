@@ -220,8 +220,8 @@
     }
 
     // Moving to Drying or Curing asks where the plant will be: a zone's climate
-    // is checked against the Drying limits, so a plant drying somewhere else
-    // has to move there too. The note says whether that zone is checked.
+    // is checked against the Drying or Curing limits, so a plant drying
+    // somewhere else has to move there too. The note says whether that zone is checked.
     const ZONES = D.zones || [];
     function whereHTML(status) {
         const st = String(status).toLowerCase();
@@ -239,15 +239,16 @@
         const sel = $("ppStageZone"), note = $("ppStageNote"), moves = $("ppStageMoves");
         const z = ZONES.find(x => x.id === +sel.value);
         const st = sel.closest(".pp-where").dataset.stage;
+        const cure = st === "curing" ? "_cure" : "";
         note.classList.toggle("warn", !!z && z.sensors === "unchosen");
         if (!z) note.innerHTML = "";
         else if (z.sensors === "chosen") {
-            note.innerHTML = esc(tr("pp_zone_checked"));
+            note.innerHTML = esc(tr("pp_zone_checked" + cure));
             if (ZONES.length === 1) note.innerHTML += " " + esc(tr(st === "drying" ? "pp_zone_only_dry" : "pp_zone_only_cure"))
                 .replace("{link}", `<a href="/settings#grow">${esc(tr("pp_grow_setup_link"))}</a>`);
         } else if (z.sensors === "unchosen") {
-            note.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>${esc(tr("pp_zone_unchosen", { zone: z.name }))} <a href="/settings?zone=${z.id}#grow">${esc(tr("pp_choose_sensors"))}</a>`;
-        } else note.innerHTML = esc(tr("pp_zone_no_sensors", { zone: z.name }));
+            note.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>${esc(tr("pp_zone_unchosen" + cure, { zone: z.name }))} <a href="/settings?zone=${z.id}#grow">${esc(tr("pp_choose_sensors"))}</a>`;
+        } else note.innerHTML = esc(tr("pp_zone_no_sensors" + cure, { zone: z.name }));
         const from = ZONES.find(x => x.id === P.zone_id);
         moves.hidden = !z || z.id === P.zone_id;
         if (z) moves.querySelector("span").textContent = from ? tr("pp_zone_moves", { from: from.name, to: z.name }) : tr("pp_zone_moves_to", { to: z.name });

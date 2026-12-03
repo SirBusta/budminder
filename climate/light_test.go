@@ -40,7 +40,7 @@ func TestLastSwitch(t *testing.T) {
 		t.Errorf("6 AM after DST ended is 12:00 UTC, got %v", got.UTC())
 	}
 
-	for name, stage := range map[string]string{"equal times": Seedling, "drying": Drying, "no schedule": "other"} {
+	for name, stage := range map[string]string{"equal times": Seedling, "drying": Drying, "curing": Curing, "no schedule": "other"} {
 		if _, ok := LastSwitch(s, stage, at(2026, 6, 10, 9, 0), loc); ok {
 			t.Errorf("%s has no switches", name)
 		}

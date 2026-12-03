@@ -24,6 +24,7 @@ const (
 	Veg      = "veg"
 	Flower   = "flower"
 	Drying   = "drying"
+	Curing   = "curing"
 )
 
 // Flower phases (phase "" is the whole stage).
@@ -34,11 +35,14 @@ const (
 )
 
 // StageStatus maps a stage key to the plant_status row its targets hang on.
-var StageStatus = map[string]string{Seedling: "Seedling", Veg: "Veg", Flower: "Flower", Drying: "Drying"}
+var StageStatus = map[string]string{Seedling: "Seedling", Veg: "Veg", Flower: "Flower", Drying: "Drying", Curing: "Curing"}
+
+// Harvested says whether a stage comes after harvest (Drying or Curing):
+// always lights off, with no light schedule, and VPD is not checked.
+func Harvested(stage string) bool { return stage == Drying || stage == Curing }
 
 // StageOf maps a plant status to the stage whose targets apply. Germinating
-// and Planted count as Seedling, Curing as Drying; Success, Dead and unknown
-// statuses have none.
+// and Planted count as Seedling; Success, Dead and unknown statuses have none.
 func StageOf(status string) string {
 	switch status {
 	case "Germinating", "Planted", "Seedling":
@@ -47,8 +51,10 @@ func StageOf(status string) string {
 		return Veg
 	case "Flower":
 		return Flower
-	case "Drying", "Curing":
+	case "Drying":
 		return Drying
+	case "Curing":
+		return Curing
 	}
 	return ""
 }
@@ -154,9 +160,9 @@ func WeekIn(since, now time.Time, loc *time.Location) int {
 func Stage(plants []Plant, chosen int, now time.Time, loc *time.Location) ZoneStage {
 	var growing, drying []Plant
 	for _, p := range plants {
-		switch StageOf(p.Status) {
-		case "":
-		case Drying:
+		switch st := StageOf(p.Status); {
+		case st == "":
+		case Harvested(st):
 			p.Week = WeekIn(p.Since, now, loc)
 			drying = append(drying, p)
 		default:
@@ -236,11 +242,11 @@ func ParseClock(s string) (int, bool) {
 	return hh*60 + mm, true
 }
 
-// LightsOn says whether a zone's lights should be on now. Drying is always
-// lights off. Without a schedule for the stage the lights count as on and
+// LightsOn says whether a zone's lights should be on now. Drying and Curing
+// are always lights off. Without a schedule for the stage the lights count as on and
 // scheduled is false. Equal on and off times mean on all day.
 func LightsOn(s Schedule, stage string, now time.Time, loc *time.Location) (on, scheduled bool) {
-	if stage == Drying {
+	if Harvested(stage) {
 		return false, true
 	}
 	t, ok := s[stage]
@@ -267,7 +273,7 @@ func LightsOn(s Schedule, stage string, now time.Time, loc *time.Location) (on, 
 
 // LastSwitch returns the latest scheduled lights-on or lights-off time at or
 // before now. ok is false when the lights never switch: no schedule for the
-// stage, Drying, or equal on and off times.
+// stage, Drying or Curing, or equal on and off times.
 func LastSwitch(s Schedule, stage string, now time.Time, loc *time.Location) (at time.Time, ok bool) {
 	for _, sw := range switches(s, stage, now, loc, 2) {
 		if !sw.At.After(now) && (!ok || sw.At.After(at)) {
@@ -287,7 +293,7 @@ type Switch struct {
 // before it. Built from wall-clock dates, so they stay right across DST.
 func switches(s Schedule, stage string, now time.Time, loc *time.Location, days int) []Switch {
 	t, have := s[stage]
-	if stage == Drying || !have {
+	if Harvested(stage) || !have {
 		return nil
 	}
 	on, ok1 := ParseClock(t[0])

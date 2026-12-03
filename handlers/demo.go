@@ -694,7 +694,7 @@ var demoRules = map[string]demoRule{
 		"temp_limits": dTuple(dOpt(dNum(-20, 60)), dOpt(dNum(-20, 60))),
 		"rh_limits":   dTuple(dOpt(dNum(0, 100)), dOpt(dNum(0, 100))),
 		"targets": dList(len(climateRows()), map[string]demoCheck{
-			"stage":   dOneOf(climate.Seedling, climate.Veg, climate.Flower, climate.Drying),
+			"stage":   dOneOf(climate.Seedling, climate.Veg, climate.Flower, climate.Drying, climate.Curing),
 			"phase":   dOneOf("", climate.Stretch, climate.Bloom, climate.Ripen),
 			"measure": dOneOf(climate.VPD, climate.Temp, climate.RH),
 			"lights":  dOneOf("on", "off"),
