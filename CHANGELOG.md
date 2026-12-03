@@ -25,6 +25,15 @@ used three parts.
 
 ## [Unreleased]
 
+### Changed
+
+- Plants: the **Move to Drying** and **Move to Curing** windows ask where the plant will dry or cure. Choosing another tent or zone moves the plant there, and BudMinder checks that zone's climate sensors against the Drying limits instead of the grow tent's.
+
+### Fixed
+
+- Clicking the **Tent or zone**, **Strain** or **Breeder** box on the plant and strain forms lists every choice, with the current one first. Before, it showed only the current choice.
+- A plant page's previous and next arrows step only through plants in the same Plants tab (Growing, Harvested or Dead). Before, the next plant after a drying plant could be a dead one.
+
 ## [2.9] - 2026-11-26
 
 ### Added

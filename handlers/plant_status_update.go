@@ -60,6 +60,9 @@ func UpdatePlantStatus(c *gin.Context) {
 		PlantID  int    `json:"plant_id"`
 		StatusID int    `json:"status_id"`
 		Date     string `json:"date"`
+		// Optional: the tent or zone the plant moves to with this change (the
+		// Move to Drying/Curing window's "Where will it dry?"). 0 = stays.
+		ZoneID int `json:"zone_id"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -86,11 +89,33 @@ func UpdatePlantStatus(c *gin.Context) {
 
 	db := DBFromContext(c)
 
+	if input.ZoneID != 0 {
+		var one int
+		err := db.QueryRow("SELECT 1 FROM zones WHERE id = $1", input.ZoneID).Scan(&one)
+		if errors.Is(err, sql.ErrNoRows) {
+			apiBadRequest(c, "api_invalid_input")
+			return
+		}
+		if err != nil {
+			fieldLogger.WithError(err).Error("Failed to read zone")
+			apiInternalError(c, "api_failed_to_update_plant_status")
+			return
+		}
+	}
+
 	updated, newID, err := updatePlantStatusLog(db, input.PlantID, input.StatusID, input.Date)
 	if err != nil {
 		fieldLogger.WithError(err).Error("Failed to update plant status")
 		apiInternalError(c, "api_failed_to_update_plant_status")
 		return
+	}
+
+	if input.ZoneID != 0 {
+		if _, err := db.Exec("UPDATE plant SET zone_id = $1 WHERE id = $2", input.ZoneID, input.PlantID); err != nil {
+			fieldLogger.WithError(err).Error("Failed to move plant")
+			apiInternalError(c, "api_failed_to_update_plant")
+			return
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"updated": updated, "id": newID})

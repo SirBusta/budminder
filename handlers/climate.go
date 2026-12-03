@@ -658,6 +658,29 @@ func derivedVPDSensors(sensors []ManagedSensor) map[int]int {
 	return out
 }
 
+// zoneClimateSensors returns the climate sensors chosen in a zone's Edit zone
+// that are still in that zone, by measure. inZone maps sensor id to zone id;
+// derived maps zone id to its calculated VPD sensor.
+func zoneClimateSensors(z ZoneSetup, inZone, derived map[int]int) map[string]int {
+	out := map[string]int{}
+	pick := func(measure string, sid *int) {
+		if sid != nil && inZone[*sid] == z.ID {
+			out[measure] = *sid
+		}
+	}
+	pick(climate.Temp, z.TempSensorID)
+	pick(climate.RH, z.HumSensorID)
+	switch z.VPDSource {
+	case "sensor":
+		pick(climate.VPD, z.VPDSensorID)
+	case "calc":
+		if d, ok := derived[z.ID]; ok {
+			out[climate.VPD] = d
+		}
+	}
+	return out
+}
+
 // ZoneClimates works out each zone's stage, lights and climate sensors now.
 func ZoneClimates(db *sql.DB, cs ClimateSettings, sensors []ManagedSensor, now time.Time, loc *time.Location) (map[int]ZoneClimate, map[int]ZoneSetup, error) {
 	setups, err := LoadZoneSetups(db)
@@ -687,21 +710,7 @@ func ZoneClimates(db *sql.DB, cs ClimateSettings, sensors []ManagedSensor, now t
 			zc.Phase = climate.Phase(zc.Stage.Week, cs.PhaseWeeks[0], cs.PhaseWeeks[1])
 		}
 		zc.LightsOn, zc.Scheduled = climate.LightsOn(z.Schedule, zc.Stage.Stage, now, loc)
-		pick := func(measure string, sid *int) {
-			if sid != nil && inZone[*sid] == id {
-				zc.Sensors[measure] = *sid
-			}
-		}
-		pick(climate.Temp, z.TempSensorID)
-		pick(climate.RH, z.HumSensorID)
-		switch z.VPDSource {
-		case "sensor":
-			pick(climate.VPD, z.VPDSensorID)
-		case "calc":
-			if d, ok := derived[id]; ok {
-				zc.Sensors[climate.VPD] = d
-			}
-		}
+		zc.Sensors = zoneClimateSensors(z, inZone, derived)
 		if z.LightSensorID != nil && inZone[*z.LightSensorID] == id {
 			if s := byID[*z.LightSensorID]; s.Value != nil && !s.Stale {
 				above := 0.0

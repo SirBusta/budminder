@@ -2742,6 +2742,18 @@ th, td {
 
 /* ---------- Windows ---------- */
 .pp-dialog { border: 0; border-radius: 14px; }
+/* Move to Drying/Curing: where the plant will be */
+.pp-where { margin-top: .9rem; }
+.pp-where select { max-width: 220px; }
+.pp-where-note, .pp-where-move { font-size: .78rem; margin: .4rem auto 0; max-width: 250px; line-height: 1.35; }
+.pp-where-note { color: var(--bs-secondary-color); }
+.pp-where-note:empty { display: none; }
+.pp-where-note.warn { color: #92400e; }
+.pp-where-note.warn i { color: #d97706; margin-right: .25rem; }
+.pp-where-note.warn a { color: inherit; font-weight: 600; }
+[data-bs-theme="dark"] .pp-where-note.warn { color: #fcd34d; }
+.pp-where-move { color: #15803d; }
+[data-bs-theme="dark"] .pp-where-move { color: #4ade80; }
 .pp-tchips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .pp-tchip { --c: #888; border: 1px solid var(--color-card-border); background: var(--pp-card, var(--color-card)); color: var(--color-fg); border-radius: 99px; padding: .3rem .7rem; font-size: .85rem; }
 .pp-tchip i { color: var(--c); margin-right: .2rem; }

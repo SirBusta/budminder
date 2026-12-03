@@ -219,6 +219,40 @@
         return el;
     }
 
+    // Moving to Drying or Curing asks where the plant will be: a zone's climate
+    // is checked against the Drying limits, so a plant drying somewhere else
+    // has to move there too. The note says whether that zone is checked.
+    const ZONES = D.zones || [];
+    function whereHTML(status) {
+        const st = String(status).toLowerCase();
+        if ((st !== "drying" && st !== "curing") || !ZONES.length) return "";
+        const known = ZONES.some(z => z.id === P.zone_id);
+        const opts = (known ? [] : [`<option value="">${esc(tr("pp_no_zone"))}</option>`]).concat(ZONES.map(z =>
+            `<option value="${z.id}"${z.id === P.zone_id ? " selected" : ""}>${esc(z.id === P.zone_id ? tr("pp_zone_current", { zone: z.name }) : z.name)}</option>`));
+        return `<div class="pp-where" data-stage="${st}">
+            <label class="form-label small text-muted mb-1" for="ppStageZone">${esc(tr(st === "drying" ? "pp_where_dry" : "pp_where_cure"))}</label>
+            <select class="form-select form-select-sm mx-auto" id="ppStageZone"${ZONES.length === 1 && known ? " disabled" : ""}>${opts.join("")}</select>
+            <p class="pp-where-note" id="ppStageNote"></p>
+            <p class="pp-where-move" id="ppStageMoves" hidden><i class="fa-solid fa-arrow-right-arrow-left me-1"></i><span></span></p></div>`;
+    }
+    function zoneNote() {
+        const sel = $("ppStageZone"), note = $("ppStageNote"), moves = $("ppStageMoves");
+        const z = ZONES.find(x => x.id === +sel.value);
+        const st = sel.closest(".pp-where").dataset.stage;
+        note.classList.toggle("warn", !!z && z.sensors === "unchosen");
+        if (!z) note.innerHTML = "";
+        else if (z.sensors === "chosen") {
+            note.innerHTML = esc(tr("pp_zone_checked"));
+            if (ZONES.length === 1) note.innerHTML += " " + esc(tr(st === "drying" ? "pp_zone_only_dry" : "pp_zone_only_cure"))
+                .replace("{link}", `<a href="/settings#grow">${esc(tr("pp_grow_setup_link"))}</a>`);
+        } else if (z.sensors === "unchosen") {
+            note.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>${esc(tr("pp_zone_unchosen", { zone: z.name }))} <a href="/settings?zone=${z.id}#grow">${esc(tr("pp_choose_sensors"))}</a>`;
+        } else note.innerHTML = esc(tr("pp_zone_no_sensors", { zone: z.name }));
+        const from = ZONES.find(x => x.id === P.zone_id);
+        moves.hidden = !z || z.id === P.zone_id;
+        if (z) moves.querySelector("span").textContent = from ? tr("pp_zone_moves", { from: from.name, to: z.name }) : tr("pp_zone_moves_to", { to: z.name });
+    }
+
     function openStageMove(statusID) {
         const s = (D.statuses || []).find(x => x.id === statusID);
         if (!s) return;
@@ -233,15 +267,23 @@
             <h5 class="fw-bold mb-1">${esc(tr("pp_move_to", { stage: s.label }))}</h5>
             <p class="small text-muted mb-3">${esc(tr("pp_in_stage_now", { plant: P.name, stage: statusLabel(P.status) }))}${back ? " " + esc(tr("pp_moves_back")) : ""}</p>
             <label class="form-label small text-muted mb-1" for="ppStageDate">${esc(tr("pp_date_of_change"))}</label>
-            <input type="date" class="form-control form-control-sm mx-auto" style="max-width:170px" id="ppStageDate" value="${TODAY}" max="${TODAY}">`;
+            <input type="date" class="form-control form-control-sm mx-auto" style="max-width:170px" id="ppStageDate" value="${TODAY}" max="${TODAY}">
+            ${whereHTML(s.status)}`;
+        if ($("ppStageZone")) {
+            $("ppStageZone").onchange = zoneNote;
+            zoneNote();
+        }
         const go = $("ppStageGo");
         go.textContent = tr("pp_move_btn", { stage: s.label });
         go.className = "btn " + (s.status.toLowerCase() === "dead" ? "btn-danger" : "btn-success");
         go.onclick = async () => {
             const date = $("ppStageDate").value || TODAY;
+            const body = { plant_id: P.id, status_id: statusID, date: `${date}T${nowTime()}` };
+            const zone = $("ppStageZone") ? +$("ppStageZone").value : 0;
+            if (zone && zone !== P.zone_id) body.zone_id = zone;
             go.disabled = true;
             try {
-                await api("POST", "/plant/status", { plant_id: P.id, status_id: statusID, date: `${date}T${nowTime()}` });
+                await api("POST", "/plant/status", body);
                 location.reload();
             } catch (e) {
                 go.disabled = false;

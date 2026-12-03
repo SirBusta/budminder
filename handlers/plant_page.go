@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"database/sql"
+	"sort"
 	"strings"
 	"time"
 
@@ -27,6 +28,46 @@ type PlantPageData struct {
 	T        map[string]string   `json:"t"`
 	// Smoke reports for this plant (the "Smoke" step on the stage track).
 	Smoke SmokeSummary `json:"smoke"`
+	// Every tent or zone, for the Move to Drying/Curing window's "Where will
+	// it dry?" (signed in only).
+	Zones []PlantPageZone `json:"zones"`
+}
+
+// PlantPageZone is a tent or zone the plant can move to, with whether its
+// climate is checked: "chosen" (climate sensors chosen in Edit zone),
+// "unchosen" (sensors to choose, none chosen) or "none" (no temperature,
+// humidity or VPD sensor).
+type PlantPageZone struct {
+	ID      int    `json:"id"`
+	Name    string `json:"name"`
+	Sensors string `json:"sensors"`
+}
+
+// plantPageZones lists every zone, by name, with its climate sensor state.
+func plantPageZones(db *sql.DB) ([]PlantPageZone, error) {
+	setups, err := LoadZoneSetups(db)
+	if err != nil {
+		return nil, err
+	}
+	sensors := ListManagedSensors(db, 0)
+	inZone := map[int]int{}
+	for _, s := range sensors {
+		inZone[s.ID] = s.ZoneID
+	}
+	derived := derivedVPDSensors(sensors)
+	out := []PlantPageZone{}
+	for id, z := range setups {
+		state := "none"
+		switch {
+		case len(zoneClimateSensors(z, inZone, derived)) > 0:
+			state = "chosen"
+		case climateChoosable(id, sensors):
+			state = "unchosen"
+		}
+		out = append(out, PlantPageZone{ID: id, Name: z.Name, Sensors: state})
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	return out, nil
 }
 
 // PlantPageInfo is the header's facts about the plant.
@@ -158,5 +199,11 @@ func BuildPlantPageData(db *sql.DB, plant types.Plant, loggedIn bool, lang strin
 		}
 	}
 	d.Smoke = SmokeSummariesFor(db, int(plant.ID))
+	d.Zones = []PlantPageZone{}
+	if loggedIn {
+		if d.Zones, err = plantPageZones(db); err != nil {
+			return d, err
+		}
+	}
 	return d, nil
 }

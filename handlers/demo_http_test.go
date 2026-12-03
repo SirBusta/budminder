@@ -30,6 +30,7 @@ type demoEnv struct {
 	zone   int
 	water  int
 	sensor int
+	drying int
 }
 
 func newDemo(t *testing.T) *demoEnv {
@@ -44,7 +45,8 @@ func newDemo(t *testing.T) *demoEnv {
 	server := testutil.NewTestServer(t, db, testutil.WithDemo())
 	client := server.NewClient(t)
 	return &demoEnv{server: server, client: client, token: client.FetchMetaCSRFToken("/plants"),
-		plant: plant, strain: strain, zone: zone, water: activityIDByName(t, db, "Water"), sensor: sensor}
+		plant: plant, strain: strain, zone: zone, water: activityIDByName(t, db, "Water"), sensor: sensor,
+		drying: statusIDByName(t, db, "Drying")}
 }
 
 // send makes a request with any body, like a hand-made attack would.
@@ -149,6 +151,22 @@ func TestDemo_NoExportsLogsOrBackups(t *testing.T) {
 		testutil.DrainAndClose(resp)
 		assert.Equal(t, http.StatusForbidden, resp.StatusCode, p)
 	}
+}
+
+func TestDemo_StageChangeMayMoveThePlant(t *testing.T) {
+	t.Parallel()
+	e := newDemo(t)
+	move := func(zone any) (int, map[string]any) {
+		return e.json(t, "POST", "/plant/status", map[string]any{
+			"plant_id": e.plant, "status_id": e.drying, "date": "2026-10-01T10:00:00", "zone_id": zone,
+		})
+	}
+	for _, bad := range []any{"3x3 Tent", -1, 1.5} {
+		code, out := move(bad)
+		assertRefused(t, code, out, "zone_id")
+	}
+	code, _ := move(e.zone)
+	assert.Equal(t, http.StatusOK, code, "a zone id is allowed")
 }
 
 func TestDemo_NotesCanBeTypedButAreShort(t *testing.T) {

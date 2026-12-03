@@ -628,7 +628,7 @@ var demoRules = map[string]demoRule{
 	"PUT /plant/:id/day/:date":    {fields: demoDayFields},
 	"DELETE /plant/:id/day/:date": {fields: map[string]demoCheck{}},
 	"POST /plant/status": {fields: map[string]demoCheck{
-		"plant_id": demoID, "status_id": demoID, "date": dDate(false),
+		"plant_id": demoID, "status_id": demoID, "date": dDate(false), "zone_id": demoOptID,
 	}},
 
 	// Add a plant from a strain the demo has; the server names it.
