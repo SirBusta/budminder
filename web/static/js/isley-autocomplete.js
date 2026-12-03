@@ -313,9 +313,24 @@ class IsleyAutocomplete {
             debounceTimer = setTimeout(() => this._showFor(query), 150);
         });
 
+        // A click into a box that shows its saved choice lists the other choices too
+        // (the choice first), with the text selected so typing replaces it.
+        let selectOnUp = false;
+        this.input.addEventListener("mouseup", (e) => {
+            if (selectOnUp) e.preventDefault();
+            selectOnUp = false;
+        });
         this.input.addEventListener("focus", () => {
             this._loadReferences();
             const query = this.input.value.trim();
+            const chosen = this._chosenItem();
+            if (chosen && chosen.label === query) {
+                const rest = this._items.filter(i => i !== chosen);
+                this._renderDropdown([chosen].concat(rest).slice(0, this.opts.maxResults), "");
+                this.input.select();
+                selectOnUp = true;
+                return;
+            }
             if (this._remote.q !== query) this._searchRemote(query);
             if (query.length >= this.opts.minChars) {
                 this._showFor(query);
@@ -415,6 +430,13 @@ class IsleyAutocomplete {
             seen.add(key);
             this._refItems.push({ value: null, label: name, ref: true });
         });
+    }
+
+    /** The option the select holds now, or null (nothing, or a typed new name). */
+    _chosenItem() {
+        const v = this.select.value;
+        if (!v || v === this.opts.newValue) return null;
+        return this._items.find(i => String(i.value) === String(v)) || null;
     }
 
     _showFor(query) {
