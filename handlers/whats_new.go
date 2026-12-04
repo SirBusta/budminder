@@ -61,6 +61,14 @@ var figureKeys = map[string][]string{
 // whatsNewReleases is newest first.
 var whatsNewReleases = []whatsNewRelease{
 	{
+		Version: "2.10",
+		Features: []whatsNewFeatureDef{
+			{Icon: "fa-wind", Link: "/plants"},
+			{Icon: "fa-circle-pause", Link: "/settings#grow", Points: 3},
+		},
+		Fixes: 1,
+	},
+	{
 		Version: "2.9",
 		Date:    "2026-11-26",
 		Features: []whatsNewFeatureDef{

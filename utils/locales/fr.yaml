@@ -3045,6 +3045,18 @@ wn_2_9_o1: "Les boutons Modifier et Exporter d’un rapport de dégustation sont
 wn_2_9_o2: "Les rapports de dégustation d’une plante issue d’une bouture indiquent Bouture à récolte au lieu de Germination à récolte."
 wn_2_9_o3: "La page Aujourd'hui affiche désormais une zone sans plantes en croissance, comme une boîte d’affinage, quand l’un de ses capteurs a l’option Page d'accueil (résumé de la tente) cochée dans Gérer les capteurs."
 wn_2_9_x1: "La fenêtre Modifier le capteur indique désormais quand un capteur envoie ses relevés dans une autre unité que celle affichée par BudMinder, par exemple des °C alors que l’option Unités de mesure est réglée sur Impérial."
+wn_2_10_f1_title: "Choisir où une plante sèche ou s’affine"
+wn_2_10_f1_text: "Quand vous passez une plante en Séchage ou en Affinage, BudMinder demande désormais où elle va sécher ou s’affiner. Choisissez une autre zone, et la plante y est déplacée. BudMinder compare alors les capteurs climatiques de cette zone aux limites de Séchage ou d’Affinage, et non les capteurs de la tente de culture."
+wn_2_10_f1_after: "L’Affinage a désormais ses propres limites de Température et d’Humidité dans Paramètres > Culture > Cibles et limites de climat. Elles reprennent au départ vos valeurs de Séchage."
+wn_2_10_f1_link: "Ouvrir la page Plantes"
+wn_2_10_f2_title: "Arrêter d’enregistrer les relevés des capteurs d’une zone vide"
+wn_2_10_f2_text: "Dans Paramètres > Culture, modifiez une zone et désactivez Enregistrer les relevés des capteurs tant que la zone est vide. BudMinder cesse alors d’enregistrer les relevés de cette zone."
+wn_2_10_f2_p1: "Les relevés déjà enregistrés sont conservés, et les capteurs dotés d’une alerte de capteur continuent d’enregistrer"
+wn_2_10_f2_p2: "L’enregistrement reprend lorsqu’une plante est ajoutée à la zone ou y est déplacée"
+wn_2_10_f2_p3: "Quand vous déplacez la dernière plante d’une zone ailleurs pour la sécher ou l’affiner, vous pouvez désactiver l’enregistrement de cette zone dans la fenêtre Passer à Séchage ou Passer à Affinage"
+wn_2_10_f2_after: "La page Capteurs indique les zones qui n’enregistrent pas, avec un bouton Activer l’enregistrement."
+wn_2_10_f2_link: "Ouvrir Culture"
+wn_2_10_x1: "Les exports PDF des rapports de dégustation au style Botanical tiennent désormais le plus souvent sur une page, comme le PNG. Les rapports aux notes très longues occupent toujours deux pages."
 
 # Vivosun (Beta)
 st_vs_desc: "Lit les capteurs de vos appareils Vivosun. BudMinder ne modifie jamais les réglages d'un appareil."

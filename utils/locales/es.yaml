@@ -3045,6 +3045,18 @@ wn_2_9_o1: "Los botones Editar y Exportar de una reseña de fumada están ahora 
 wn_2_9_o2: "Las reseñas de fumada de una planta que empezó como esqueje dicen Esqueje a cosecha en lugar de Germinación a cosecha."
 wn_2_9_o3: "La página Hoy ahora muestra una zona sin plantas en crecimiento, como una caja de curado, cuando uno de sus sensores tiene marcada la opción Página de Inicio (resumen de la carpa) en Gestionar sensores."
 wn_2_9_x1: "La ventana Editar sensor ahora indica cuando un sensor envía lecturas en una unidad distinta de la que muestra BudMinder, por ejemplo °C con Unidades de medida en Imperial."
+wn_2_10_f1_title: "Elija dónde se seca o se cura una planta"
+wn_2_10_f1_text: "Al pasar una planta a Secado o Curado, BudMinder ahora pregunta dónde se secará o se curará. Elija otra zona y la planta se traslada allí. BudMinder compara entonces los sensores de clima de esa zona con los límites de Secado o Curado, no los sensores de la carpa de cultivo."
+wn_2_10_f1_after: "Curado tiene ahora sus propios límites de Temperatura y Humedad en Configuraciones > Cultivo > Objetivos y límites de clima. Empiezan con sus valores de Secado."
+wn_2_10_f1_link: "Abrir la página Plantas"
+wn_2_10_f2_title: "Dejar de registrar lecturas de sensores en una zona vacía"
+wn_2_10_f2_text: "En Configuraciones > Cultivo, edite una zona y desactive Registrar lecturas de sensores mientras la zona esté vacía. BudMinder deja entonces de guardar las lecturas de esa zona."
+wn_2_10_f2_p1: "Las lecturas ya guardadas se conservan, y los sensores con una alerta de sensor siguen registrando"
+wn_2_10_f2_p2: "El registro se vuelve a activar cuando se añade una planta a la zona o se traslada a ella"
+wn_2_10_f2_p3: "Cuando pase la última planta de una zona a otro lugar para secarla o curarla, puede desactivar el registro de esa zona en la ventana Pasar a Secado o Pasar a Curado"
+wn_2_10_f2_after: "La página Sensores muestra qué zonas no están registrando, con un botón Activar el registro."
+wn_2_10_f2_link: "Abrir Cultivo"
+wn_2_10_x1: "Las exportaciones en PDF de las reseñas de fumada en estilo Botanical ahora suelen caber en una página, como el PNG. Las reseñas con notas muy largas siguen ocupando dos páginas."
 
 # Vivosun (Beta)
 st_vs_desc: "Lee los sensores de tus dispositivos Vivosun. BudMinder nunca cambia los ajustes de un dispositivo."

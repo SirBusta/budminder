@@ -3001,6 +3001,18 @@ wn_2_9_o1: "A smoke report's Edit and Export buttons are now at the top right. T
 wn_2_9_o2: "Smoke reports for a plant started from a clone say Clone to harvest instead of Germination to harvest."
 wn_2_9_o3: "The Today page now shows a zone without growing plants, such as a curing box, when one of its sensors has Home page (tent summary) checked in Manage sensors."
 wn_2_9_x1: "The Edit sensor window now says when a sensor sends readings in a different unit than BudMinder shows, for example °C while Measurement units is set to Imperial."
+wn_2_10_f1_title: "Choose where a plant dries or cures"
+wn_2_10_f1_text: "When you move a plant to Drying or Curing, BudMinder now asks where it will dry or cure. Choose another zone, and the plant moves there. BudMinder then checks that zone's climate sensors against the Drying or Curing limits, not the grow tent's sensors."
+wn_2_10_f1_after: "Curing now has its own Temperature and Humidity limits in Settings > Grow setup > Climate targets and limits. They start with your Drying values."
+wn_2_10_f1_link: "Open the Plants page"
+wn_2_10_f2_title: "Stop recording sensor readings in an empty zone"
+wn_2_10_f2_text: "In Settings > Grow setup, edit a zone and turn off Record sensor readings while the zone is empty. BudMinder then stops saving that zone's readings."
+wn_2_10_f2_p1: "Readings already saved are kept, and sensors with a sensor alert keep recording"
+wn_2_10_f2_p2: "Recording turns back on when a plant is added to the zone or moved into it"
+wn_2_10_f2_p3: "When you move a zone's last plant elsewhere to dry or cure, you can turn off recording for that zone in the Move to Drying or Move to Curing window"
+wn_2_10_f2_after: "The Sensors page shows which zones are not recording, with a Turn on recording button."
+wn_2_10_f2_link: "Open Grow setup"
+wn_2_10_x1: "Botanical PDF exports of smoke reports now usually fit on one page, like the PNG. Reports with very long notes still use two pages."
 
 # Vivosun (Beta)
 st_vs_desc: "Reads the sensors on your Vivosun devices. BudMinder never changes a device's settings."

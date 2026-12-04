@@ -3047,6 +3047,18 @@ wn_2_9_o1: "Die Schaltflächen Bearbeiten und Exportieren eines Rauchberichts be
 wn_2_9_o2: "Rauchberichte zu einer Pflanze aus einem Steckling zeigen Steckling bis Ernte statt Keimung bis Ernte."
 wn_2_9_o3: "Die Seite Heute zeigt jetzt auch eine Zone ohne wachsende Pflanzen, etwa eine Box zum Fermentieren, wenn bei einem ihrer Sensoren unter Sensoren verwalten Startseite (Zusammenfassung des Zelts) angehakt ist."
 wn_2_9_x1: "Das Fenster Sensor bearbeiten weist jetzt darauf hin, wenn ein Sensor Messwerte in einer anderen Einheit sendet als der, die BudMinder anzeigt, zum Beispiel °C, während Maßeinheiten auf Imperial steht."
+wn_2_10_f1_title: "Wählen, wo eine Pflanze trocknet oder fermentiert"
+wn_2_10_f1_text: "Wenn Sie eine Pflanze zu Trocknung oder Fermentierung wechseln, fragt BudMinder jetzt, wo sie getrocknet oder fermentiert wird. Wählen Sie eine andere Zone, wird die Pflanze dorthin verschoben. BudMinder prüft dann die Klimasensoren dieser Zone gegen die Grenzwerte für Trocknung oder Fermentierung, nicht die Sensoren des Anbauzelts."
+wn_2_10_f1_after: "Fermentierung hat jetzt eigene Grenzwerte für Temperatur und Luftfeuchtigkeit unter Einstellungen > Anbau > Klimaziele und Grenzwerte. Sie beginnen mit Ihren Werten für Trocknung."
+wn_2_10_f1_link: "Seite Pflanzen öffnen"
+wn_2_10_f2_title: "Keine Sensorwerte in einer leeren Zone aufzeichnen"
+wn_2_10_f2_text: "Bearbeiten Sie unter Einstellungen > Anbau eine Zone und schalten Sie Sensorwerte aufzeichnen aus, solange die Zone leer ist. BudMinder speichert dann keine Messwerte dieser Zone mehr."
+wn_2_10_f2_p1: "Bereits gespeicherte Werte bleiben erhalten, und Sensoren mit einer Sensor-Warnung zeichnen weiter auf"
+wn_2_10_f2_p2: "Die Aufzeichnung startet wieder, wenn eine Pflanze zur Zone hinzugefügt oder in sie verschoben wird"
+wn_2_10_f2_p3: "Wenn Sie die letzte Pflanze einer Zone zum Trocknen oder Fermentieren woandershin verschieben, können Sie die Aufzeichnung für diese Zone im Fenster Zu Trocknung wechseln oder Zu Fermentierung wechseln ausschalten"
+wn_2_10_f2_after: "Die Seite Sensoren zeigt, welche Zonen nicht aufzeichnen, mit der Schaltfläche Aufzeichnung einschalten."
+wn_2_10_f2_link: "Anbau öffnen"
+wn_2_10_x1: "PDF-Exporte von Rauchberichten im Stil Botanical passen jetzt meist auf eine Seite, wie das PNG. Berichte mit sehr langen Notizen umfassen weiterhin zwei Seiten."
 
 # Vivosun (Beta)
 st_vs_desc: "Liest die Sensoren deiner Vivosun-Geräte. BudMinder ändert nie die Einstellungen eines Geräts."
