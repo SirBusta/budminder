@@ -62,6 +62,7 @@ var figureKeys = map[string][]string{
 var whatsNewReleases = []whatsNewRelease{
 	{
 		Version: "2.10",
+		Date:    "2026-12-04",
 		Features: []whatsNewFeatureDef{
 			{Icon: "fa-wind", Link: "/plants"},
 			{Icon: "fa-circle-pause", Link: "/settings#grow", Points: 3},
