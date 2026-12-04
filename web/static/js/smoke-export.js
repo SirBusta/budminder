@@ -237,13 +237,16 @@
     }
     const snap = (s, h) => ({ cls: s.className, html: s.innerHTML, h });
     const CACHE = {};
-    // Short notes: one page (a page over by up to 70 px shrinks the photo). Longer:
+    // Short notes: one page (a page over by up to 70 px shrinks the photo; Botanical's
+    // tall cover photo up to 130 px, which the PDF's hole-punch margin often needs). Longer:
     // compact (smaller photo, notes in two columns). Still too long: a second page.
     function compose(look, light, pdf) {
         const key = [look, light, pdf].join("|"); if (CACHE[key]) return CACHE[key];
         const t = tok(D.notes); let s = mk(look, light, { notes: t }, false, pdf), out;
-        const over = -Math.floor(free(s));
-        if (over > 0 && over <= 70) { const e = s.querySelector(look === "a" ? ".photo" : ".hero"); e.style.height = e.offsetHeight - over + "px"; }
+        const over = -Math.floor(free(s)), e = s.querySelector(look === "a" ? ".photo" : ".hero");
+        // Botanical keeps at least 180 px of photo above the title.
+        const most = look === "c" && D.photo ? Math.min(130, e.offsetHeight - s.querySelector(".title").offsetHeight - 180) : 70;
+        if (over > 0 && over <= Math.max(most, 70)) e.style.height = e.offsetHeight - over + "px";
         if (free(s) >= 0) { fillGap(s, look); out = [snap(s, H)]; }
         else {
             s = mk(look, light, { notes: t, compact: true }, false, pdf);

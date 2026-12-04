@@ -34,6 +34,7 @@ used three parts.
 
 - Clicking the **Tent or zone**, **Strain** or **Breeder** box on the plant and strain forms lists every choice, with the current one first. Before, it showed only the current choice.
 - A plant page's previous and next arrows step only through plants in the same Plants tab (Growing, Harvested or Dead). Before, the next plant after a drying plant could be a dead one.
+- Smoke reports: a **Botanical** PDF export now usually keeps the one-page layout of the PNG, with a slightly shorter cover photo. Before, many reports split across two pages, with page 1 mostly taken up by the cover photo. Reports with very long notes still use two pages.
 
 ## [2.9] - 2026-11-26
 
