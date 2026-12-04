@@ -374,6 +374,7 @@ func AddProtectedApiRoutes(r *gin.RouterGroup) {
 
 	r.POST("/zones", handlers.AddZoneHandler)
 	r.PUT("/zones/:id", handlers.UpdateZoneHandler)
+	r.POST("/zones/:id/recording", handlers.ZoneRecordingHandler)
 	r.DELETE("/zones/:id", handlers.DeleteZoneHandler)
 
 	r.POST("/settings/climate", handlers.SaveClimateHandler)
@@ -607,6 +608,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 		pageData := handlers.SensorsPageData(c, "en_", lang, translations)
 		if sessions.Default(c).Get("logged_in") != nil {
 			pageData["export"] = handlers.SensorExportPageData(c)
+			pageData["signed_in"] = true
 		}
 		c.HTML(http.StatusOK, "views/sensors.html", gin.H{
 			"pageData":        pageData,

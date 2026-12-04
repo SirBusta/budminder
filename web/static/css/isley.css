@@ -2754,6 +2754,7 @@ th, td {
 [data-bs-theme="dark"] .pp-where-note.warn { color: #fcd34d; }
 .pp-where-move { color: #15803d; }
 [data-bs-theme="dark"] .pp-where-move { color: #4ade80; }
+.pp-where-move.rz-on, [data-bs-theme="dark"] .pp-where-move.rz-on { color: var(--bs-secondary-color); }
 .pp-tchips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .pp-tchip { --c: #888; border: 1px solid var(--color-card-border); background: var(--pp-card, var(--color-card)); color: var(--color-fg); border-radius: 99px; padding: .3rem .7rem; font-size: .85rem; }
 .pp-tchip i { color: var(--c); margin-right: .2rem; }
@@ -3271,6 +3272,7 @@ th, td {
 .sm-zone-h > i { color: var(--sx-acc); }
 .sm-zone-h h2 { font-size: 1rem; font-weight: 800; margin: 0; }
 .sm-zone-h .n { color: var(--sx-muted); font-size: .82rem; }
+.sm-zone-h .sm-rz { color: var(--sx-muted); font-size: .8rem; }
 .sm-zone-h a { margin-left: auto; font-size: .8rem; color: var(--sx-acc); text-decoration: none; white-space: nowrap; }
 .sm-zone-h a:hover { text-decoration: underline; }
 .sm-zone-empty { padding: .8rem .9rem; font-size: .85rem; color: var(--sx-muted); }
@@ -3656,6 +3658,7 @@ th, td {
 .hm-light.on { color: var(--hm-ink); font-weight: 600; }
 .hm-light.on i { color: #facc15; filter: drop-shadow(0 0 3px rgba(250, 204, 21, .75)); }
 .hm-light.off { color: var(--hm-muted); }
+.hm-rz { color: var(--hm-muted); }
 .hm-empty-t { color: var(--hm-faint); font-size: .85rem; }
 .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: .7rem; }
 
@@ -4804,6 +4807,23 @@ body.bm-tour-open { overflow: hidden; }
 .zn-now { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; white-space: nowrap; }
 .zn-now .fa-sun { color: #f59e0b; } .zn-now .fa-moon { color: #6366f1; }
 .zn-src { font-size: .8rem; color: var(--sx-muted); white-space: nowrap; }
+/* Zone recording (data/mockups/settings/zone-recording/v2.html): Edit Zone's
+   switch, the zones list, the Move to Drying/Curing window, the Sensors page */
+.zn-now.rz, .zn-now.rz i { color: var(--sx-muted); }
+.rz-sw { margin: .1rem 0 .5rem; }
+.rz-sw .form-check-input:checked, .rz-stop .form-check-input:checked { background-color: var(--sx-acc, #16a34a); border-color: var(--sx-acc, #16a34a); }
+.rz-off { font-size: .8rem; margin: 0 0 .5rem; padding: .4rem .65rem; border-radius: 8px; background: var(--sx-seg); }
+.rz-off p { margin: 0; }
+.rz-off p + p { margin-top: .25rem; }
+.rz-off i { color: var(--sx-muted); width: 1.1rem; }
+.fm-sw.rz-stop { text-align: left; max-width: 280px; margin: .75rem auto 0; padding: .5rem .65rem; gap: .75rem; }
+.fm-sw.rz-stop b { font-size: .82rem; }
+.fm-sw.rz-stop small { display: block; font-size: .74rem; margin-top: .1rem; line-height: 1.35; }
+.rz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: 0 0 .8rem; padding: .55rem .8rem; border-radius: 10px; background: var(--sx-seg); font-size: .86rem; }
+.rz-bar > i { color: var(--sx-muted); }
+.rz-bar > span { flex: 1 1 0; min-width: 12rem; }
+.rz-bar .sx-btn { margin-left: auto; }
+.sx-read .st.rz { color: var(--sx-muted); }
 .zn-src i { margin-right: .25rem; }
 
 /* climate targets */

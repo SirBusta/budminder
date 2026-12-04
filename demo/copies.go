@@ -38,6 +38,7 @@ import (
 	"isley/config"
 	"isley/handlers"
 	"isley/logger"
+	"isley/model"
 )
 
 const (
@@ -319,7 +320,8 @@ const rollupSQL = `INSERT OR REPLACE INTO sensor_data_hourly (sensor_id, bucket,
 	GROUP BY sensor_id, strftime('%Y-%m-%d %H:00:00', create_dt)`
 
 // keepLive repeats each sensor's readings from a day earlier up to now, and
-// trims per-minute readings older than keepRaw.
+// trims per-minute readings older than keepRaw. Sensors in a zone that isn't
+// recording (Edit Zone's Record sensor readings) get no new readings.
 func keepLive(db *sql.DB, now time.Time) error {
 	now = now.UTC().Truncate(time.Minute)
 	var lastS sql.NullString
@@ -337,7 +339,7 @@ func keepLive(db *sql.DB, now time.Time) error {
 		}
 		_, err := db.Exec(`INSERT INTO sensor_data (sensor_id, value, create_dt)
 			SELECT sensor_id, value, strftime('%Y-%m-%d %H:%M:%S', create_dt, '+1 day') FROM sensor_data
-			WHERE create_dt > $1 AND create_dt <= $2`,
+			WHERE create_dt > $1 AND create_dt <= $2 AND sensor_id NOT IN (`+model.PausedSensorsSQL+`)`,
 			last.Add(-24*time.Hour).Format(layout), upto.Add(-24*time.Hour).Format(layout))
 		if err != nil {
 			return err

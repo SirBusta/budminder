@@ -1078,9 +1078,9 @@ func IngestSensorData(c *gin.Context) {
 		return
 	}
 
-	// Insert the sensor reading
-	_, err = db.Exec("INSERT INTO sensor_data (sensor_id, value) VALUES ($1, $2)",
-		sensorID, *payload.Value)
+	// Save the reading. One for a zone that isn't recording is accepted and
+	// dropped, so the device sees no error.
+	_, err = model.SaveReading(db, sensorID, *payload.Value)
 	if err != nil {
 		fieldLogger.WithError(err).Error("Error inserting sensor data")
 		apiInternalError(c, "api_failed_to_save_sensor_data")

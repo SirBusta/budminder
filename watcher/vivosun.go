@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"isley/model"
 	"isley/vivosun"
 )
 
@@ -65,7 +66,9 @@ func (w *Watcher) PollVivosun(ctx context.Context) (contacted bool, err error) {
 	log := w.Logger.WithField("func", "PollVivosun")
 	// device id -> reading name -> sensor ids
 	tracked := map[string]map[string][]int{}
-	rows, err := w.DB.Query("SELECT id, device, type FROM sensors WHERE source = $1", vivosun.Source)
+	// Sensors in a zone that isn't recording are left out, so a device whose
+	// sensors all are isn't asked for readings at all.
+	rows, err := w.DB.Query("SELECT id, device, type FROM sensors WHERE source = $1 AND id NOT IN ("+model.PausedSensorsSQL+")", vivosun.Source)
 	if err != nil {
 		log.WithError(err).Error("Error loading Vivosun sensors")
 		return false, nil
@@ -138,11 +141,14 @@ func (w *Watcher) PollVivosun(ctx context.Context) (contacted bool, err error) {
 			}
 			v = vivosun.Value(d.Model, key, v)
 			for _, id := range ids {
-				if _, err := w.DB.Exec("INSERT INTO sensor_data (sensor_id, value) VALUES ($1, $2)", id, v); err != nil {
+				ok, err := model.SaveReading(w.DB, id, v)
+				if err != nil {
 					log.WithError(err).WithField("sensorID", id).Error("Error writing sensor data to database")
 					continue
 				}
-				saved++
+				if ok {
+					saved++
+				}
 			}
 		}
 	}

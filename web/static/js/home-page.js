@@ -283,15 +283,18 @@
     function envLine(tent) {
         const shown = {};
         // A zone's chosen climate sensor wins over others of its kind: it carries the Climate targets color.
-        tent.readings.forEach(r => { const k = K.kind(r); if (KIND_LABEL[k] && r.value != null && (!shown[k] || !shown[k].climate && r.climate)) shown[k] = r; });
+        // Sensors of a zone that isn't recording show no old values.
+        const quiet = tent.readings.some(r => r.not_recording);
+        tent.readings.forEach(r => { const k = K.kind(r); if (KIND_LABEL[k] && r.value != null && !r.not_recording && (!shown[k] || !shown[k].climate && r.climate)) shown[k] = r; });
         const parts = ["temp", "hum", "vpd", "co2", "soil"].filter(k => shown[k]).map(k => {
             const r = shown[k], { unit, conv } = K.display(r, D.units), dp = K.decimals(r);
             const v = Number(conv(r.value)).toLocaleString(locale, { minimumFractionDigits: dp, maximumFractionDigits: dp });
             const u = unit === "ppm" ? "" : /^[°%]/.test(unit) ? unit : unit ? " " + unit : "";
             return `<span${r.climate ? ` class="cl-state-${r.climate}"` : ""}><small>${esc(t(KIND_LABEL[k]))}</small> <b>${v}</b>${esc(u)}</span>`;
         });
-        const light = tent.ports.find(p => K.portIcon(p) === "fa-lightbulb" && p.value != null);
+        const light = tent.ports.find(p => K.portIcon(p) === "fa-lightbulb" && p.value != null && !p.not_recording);
         if (light) parts.push(`<span class="sep"></span><span class="hm-light ${light.value > 0 ? "on" : "off"}"><i class="fa-solid fa-lightbulb me-1"></i>${esc(t(light.value > 0 ? "hm_lights_on" : "hm_lights_off"))}</span>`);
+        if (quiet) parts.push(`${parts.length ? `<span class="sep"></span>` : ""}<span class="hm-rz"><i class="fa-solid fa-circle-pause me-1"></i>${esc(t("hm_rec_not"))}</span>`);
         if (!parts.length) return tent.id ? `<span class="hm-empty-t">${esc(t("hm_no_sensors"))} · <a class="hm-link" href="/sensors/manage">${esc(t("hm_add_sensors"))}</a></span>` : "";
         return `<div class="hm-env">${parts.join("")}</div>`;
     }

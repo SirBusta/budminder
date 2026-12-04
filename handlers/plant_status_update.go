@@ -63,6 +63,9 @@ func UpdatePlantStatus(c *gin.Context) {
 		// Optional: the tent or zone the plant moves to with this change (the
 		// Move to Drying/Curing window's "Where will it dry?"). 0 = stays.
 		ZoneID int `json:"zone_id"`
+		// Optional: stop recording the zone the plant leaves when no plants
+		// are left there (the window's "Record sensor readings in ..." off).
+		StopRecording bool `json:"stop_recording"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -111,10 +114,26 @@ func UpdatePlantStatus(c *gin.Context) {
 	}
 
 	if input.ZoneID != 0 {
+		var from sql.NullInt64
+		if err := db.QueryRow("SELECT zone_id FROM plant WHERE id = $1", input.PlantID).Scan(&from); err != nil && err != sql.ErrNoRows {
+			fieldLogger.WithError(err).Warn("Failed to read the plant's zone")
+		}
 		if _, err := db.Exec("UPDATE plant SET zone_id = $1 WHERE id = $2", input.ZoneID, input.PlantID); err != nil {
 			fieldLogger.WithError(err).Error("Failed to move plant")
 			apiInternalError(c, "api_failed_to_update_plant")
 			return
+		}
+		if err := model.ResumeZoneRecording(db, &input.ZoneID); err != nil {
+			fieldLogger.WithError(err).Warn("Failed to turn zone recording back on")
+		}
+		if input.StopRecording && from.Valid && int(from.Int64) != input.ZoneID {
+			// Living plants, as the Zones list counts them (a finished or
+			// dead plant still filed under the zone doesn't count).
+			if living, _ := ZoneCounts(db); living[uint(from.Int64)] == 0 {
+				if err := model.StopZoneRecording(db, int(from.Int64)); err != nil {
+					fieldLogger.WithError(err).Warn("Failed to stop zone recording")
+				}
+			}
 		}
 	}
 

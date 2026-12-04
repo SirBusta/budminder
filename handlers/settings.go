@@ -768,6 +768,9 @@ func UpdateZoneHandler(c *gin.Context) {
 		LightSensorID       *int             `json:"light_sensor_id"`
 		LightOnAbove        *float64         `json:"light_on_above"`
 		StagePlantID        *int             `json:"stage_plant_id"`
+		// Recording: false stops saving the zone's sensor readings, true
+		// starts again; left out = unchanged.
+		Recording *bool `json:"recording"`
 	}
 	if err := c.ShouldBindJSON(&zone); err != nil {
 		fieldLogger.WithError(err).Error("Failed to update zone")
@@ -855,6 +858,13 @@ func UpdateZoneHandler(c *gin.Context) {
 	if n, _ := res.RowsAffected(); n == 0 {
 		apiError(c, http.StatusNotFound, "api_zone_not_found")
 		return
+	}
+	if zone.Recording != nil {
+		if err := setZoneRecording(db, id, *zone.Recording); err != nil {
+			fieldLogger.WithError(err).Error("Failed to update zone recording")
+			apiInternalError(c, "api_failed_to_update_zone")
+			return
+		}
 	}
 
 	// A calculated VPD needs its derived sensor row.

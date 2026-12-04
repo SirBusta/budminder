@@ -237,10 +237,10 @@ func (r *alertRun) zones() error {
 	pollEvery := time.Duration(poll) * time.Second
 	stale := staleAfter(poll)
 	for id, zc := range zones {
-		if zc.Stage.Stage == "" {
-			continue
-		}
 		z := setups[id]
+		if zc.Stage.Stage == "" || z.RecordingOffSince != nil {
+			continue // no plants, or not recording: not checked
+		}
 		sw, _ := climate.LastSwitch(z.Schedule, zc.Stage.Stage, r.now, loc)
 		for measure, sid := range zc.Sensors {
 			r.watched[sid] = true

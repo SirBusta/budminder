@@ -64,6 +64,14 @@
         return { env, devices };
     }
 
+    // A zone whose recording is off (Edit Zone's Record sensor readings) saves
+    // no readings for its sensors, except those with a sensor alert (kept).
+    const zoneOf = id => zones.find(z => z.id === id);
+    const recOff = zid => { const z = zoneOf(zid); return z && z.recording_off_since ? z : null; };
+    const notRecording = s => { const z = recOff(s.zone_id); return !!z && !(z.kept || []).includes(s.id); };
+    const offAt = zid => { const z = recOff(zid); return z ? Date.parse(z.recording_off_since) : null; };
+    const fmtDay = ms => new Date(ms).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
+
     let zoneId = null;
     const hashZone = () => { const m = /zone=(\d+)/.exec(location.hash); return m ? +m[1] : null; };
     function pickZone() {
@@ -193,6 +201,28 @@
                     tag(ctx, K.portText(d, v, ONOFF), x, y, d.color, area);
                 });
             }
+            ctx.restore();
+        },
+    };
+    // A dashed line where recording stopped, on the charts of sensors that
+    // aren't recorded.
+    const recMark = {
+        id: "sxRecOff",
+        afterDraw(chart) {
+            const o = chart.$sx, at = offAt(zoneId);
+            if (at == null || !o || !o.series || !notRecording(o.series)) return;
+            const area = chart.chartArea, x = chart.scales.x.getPixelForValue(at);
+            if (x < area.left || x > area.right) return;
+            const ctx = chart.ctx, muted = cssVar("--sx-muted", "#64748b");
+            ctx.save();
+            ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = muted; ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "top";
+            const label = t("en_rec_off_line"), w = ctx.measureText(label).width;
+            const right = x + 4 + w <= area.right;
+            ctx.textAlign = right ? "left" : "right";
+            ctx.fillText(label, right ? x + 4 : x - 4, area.top + 2);
             ctx.restore();
         },
     };
@@ -423,6 +453,7 @@
         ticks: { stepSize: tickUnit(to - from).stepSize, display: showTicks, maxRotation: 0, autoSkipPadding: 18, align: "inner", color: cssVar("--sx-muted", "#64748b"), font: { size: 11 } },
         grid: { color: "rgba(100,116,139,.13)" },
     });
+    const nowWhen = s => notRecording(s) && latest[s.id] ? fmtHover(latest[s.id].at) : t("en_now");
     function showMarker() {
         charts.forEach(c => c.draw());
         if (lane) lane.draw();
@@ -431,7 +462,7 @@
             if (!el) return;
             const v = markX == null ? nowValue(s) : valueAt(data[s.id], markX);
             el.innerHTML = `${fmt(v, s.dp)}<small>${esc(s.unit)}</small>`;
-            w.textContent = markX == null ? t("en_now") : fmtHover(markX);
+            w.textContent = markX == null ? nowWhen(s) : fmtHover(markX);
         });
         const chip = document.getElementById("sxMark");
         if (chip) {
@@ -459,14 +490,34 @@
         }
         return st ? " cl-state-" + st : "";
     }
+    function renderRec() {
+        const bar = document.getElementById("sxRec"), z = recOff(zoneId);
+        bar.hidden = !z;
+        if (!z) { bar.innerHTML = ""; return; }
+        bar.innerHTML = `<i class="fa-solid fa-circle-pause"></i><span>${esc(t("en_rec_bar", { zone: z.name, date: fmtDay(offAt(zoneId)) }))}</span>` +
+            (P.signed_in ? `<button type="button" class="sx-btn" data-rec-on="${z.id}"><i class="fa-solid fa-circle-play me-1"></i>${esc(t("en_rec_turn_on"))}</button>` : "");
+    }
+    async function recordingOn(id, btn) {
+        btn.disabled = true;
+        try {
+            const resp = await fetch(`/zones/${id}/recording`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recording: true }) });
+            if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || t("en_rec_failed"));
+            const z = zoneOf(id);
+            if (z) { delete z.recording_off_since; z.kept = []; }
+            render();
+        } catch (e) {
+            btn.disabled = false;
+            if (window.uiMessages) uiMessages.showToast(e.message || t("en_rec_failed"), "danger");
+        }
+    }
     function renderReads(env) {
         document.getElementById("sxReads").innerHTML = `<div class="sx-readings">${env.map(s => {
-            const v = nowValue(s), last = latest[s.id];
-            const stale = s.stale || (last && Date.now() - last.at > Math.max(5 * MIN, 3 * (P.poll || 60) * 1000));
+            const v = nowValue(s), last = latest[s.id], off = notRecording(s);
+            const stale = off || s.stale || (last && Date.now() - last.at > Math.max(5 * MIN, 3 * (P.poll || 60) * 1000));
             return `<button type="button" class="sx-read ${hidden.has(s.id) ? "off" : ""}" data-toggle="${s.id}" style="--c:${s.color}" title="${esc(t("en_toggle"))}" aria-pressed="${!hidden.has(s.id)}">
                 <span class="lbl"><span class="dot"></span>${esc(s.name)}</span>
                 <span class="val${stale ? "" : climateClass(s, last ? last.v : null)}">${fmt(v, s.dp)}<small>${esc(s.unit)}</small></span>
-                ${stale && last ? `<span class="st">${esc(t("en_last_reading", { ago: ago(last.at) }))}</span>` : ""}
+                ${off ? `<span class="st rz">${esc(t("en_rec_not"))}</span>` : stale && last ? `<span class="st">${esc(t("en_last_reading", { ago: ago(last.at) }))}</span>` : ""}
             </button>`;
         }).join("")}</div>`;
     }
@@ -500,6 +551,7 @@
         }
         empty.innerHTML = ""; card.hidden = false;
         const { env, devices } = zoneSensors(zoneId);
+        renderRec();
         renderReads(env);
         renderRange();
 
@@ -519,7 +571,7 @@
                 return `<div class="sx-mult ${i === vis.length - 1 ? "last" : ""}">
                     <div class="sx-m-lbl"><span class="nm"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}</span>
                         <span class="v" data-v="${s.id}">${fmt(nowValue(s), s.dp)}<small>${esc(s.unit)}</small></span>
-                        <span class="when" data-w="${s.id}">${esc(t("en_now"))}</span>
+                        <span class="when" data-w="${s.id}">${esc(nowWhen(s))}</span>
                         <span class="mm">${st ? `${fmt(st.min, s.dp)} – ${fmt(st.max, s.dp)} · ${esc(t("en_avg"))} ${fmt(st.avg, s.dp)}` : "—"}</span></div>
                     <div class="sx-m-chart"><canvas id="sxc_${s.id}" role="img" aria-label="${esc(s.name)}"></canvas></div></div>`;
             }).join("");
@@ -533,7 +585,7 @@
                 const c = new Chart(document.getElementById("sxc_" + s.id), {
                     type: "line",
                     data: { datasets: [{ data: pts, borderColor: s.color, backgroundColor: s.color + "22", fill: true, borderWidth: 1.8, pointRadius: 0, tension: .3 }] },
-                    plugins: [alertMark, marker],
+                    plugins: [alertMark, recMark, marker],
                     options: {
                         animation: false, maintainAspectRatio: false, parsing: false, normalized: true,
                         plugins: { legend: { display: false }, tooltip: { enabled: false } },
@@ -595,6 +647,8 @@
     root.addEventListener("click", e => {
         const z = e.target.closest("[data-zone]");
         if (z) { if (+z.dataset.zone !== zoneId) selectZone(+z.dataset.zone); return; }
+        const ro = e.target.closest("[data-rec-on]");
+        if (ro) { recordingOn(+ro.dataset.recOn, ro); return; }
         const tg = e.target.closest("[data-toggle]");
         if (tg) { const id = +tg.dataset.toggle; hidden.has(id) ? hidden.delete(id) : hidden.add(id); saveHidden(); render(); return; }
         if (e.target.closest("[data-clearmark]")) { markX = null; showMarker(); return; }

@@ -516,11 +516,14 @@ func (w *Watcher) PollHomeAssistant(ctx context.Context) (contacted bool, err er
 			continue
 		}
 		v = homeassistant.ConvertTemperature(v, e.Attributes.Unit, t.unit)
-		if _, err := w.DB.Exec("INSERT INTO sensor_data (sensor_id, value) VALUES ($1, $2)", t.id, v); err != nil {
+		ok, err := model.SaveReading(w.DB, t.id, v)
+		if err != nil {
 			log.WithError(err).WithField("sensorID", t.id).Error("Error writing sensor data to database")
 			continue
 		}
-		saved++
+		if ok {
+			saved++
+		}
 	}
 	log.WithField("readings", saved).Debug("Home Assistant poll done")
 	return true, nil
@@ -554,7 +557,7 @@ func (w *Watcher) addSensorData(source string, device string, key string, value 
 		return
 	}
 
-	if _, err := w.DB.Exec("INSERT INTO sensor_data (sensor_id, value) VALUES ($1, $2)", sensorID, value); err != nil {
+	if _, err := model.SaveReading(w.DB, sensorID, value); err != nil {
 		w.Logger.WithFields(logrus.Fields{
 			"sensorID": sensorID,
 			"value":    value,
@@ -824,10 +827,7 @@ func (w *Watcher) computeZoneVPD(_ context.Context) {
 		}
 
 		// Insert the computed VPD reading
-		if _, err := w.DB.Exec(
-			"INSERT INTO sensor_data (sensor_id, value) VALUES ($1, $2)",
-			vpdSensorID, vpd,
-		); err != nil {
+		if _, err := model.SaveReading(w.DB, vpdSensorID, vpd); err != nil {
 			fieldLogger.WithError(err).WithField("zone_id", z.ID).Error("Failed to insert VPD sensor data")
 		}
 	}

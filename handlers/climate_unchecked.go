@@ -140,7 +140,8 @@ func ClimateUnchecked(db *sql.DB, sensors []ManagedSensor, loc *time.Location) [
 		return out
 	}
 	for id, zc := range zones {
-		if zc.Stage.Stage == "" || len(zc.Sensors) > 0 || !climateChoosable(id, sensors) {
+		// A zone that isn't recording isn't checked on purpose.
+		if zc.Stage.Stage == "" || len(zc.Sensors) > 0 || !climateChoosable(id, sensors) || setups[id].RecordingOffSince != nil {
 			continue
 		}
 		out = append(out, UncheckedZone{ID: id, Name: setups[id].Name})

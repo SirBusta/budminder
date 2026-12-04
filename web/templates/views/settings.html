@@ -1381,6 +1381,16 @@
                         <input type="text" class="form-control form-control-sm" id="editZoneName" required style="width:220px"></div>
 
                     <div class="dz-sec">
+                        <h4><i class="fa-solid fa-wave-square"></i>{{ .lcl.cl_rec_head }}</h4>
+                        <label class="fm-sw form-switch rz-sw" for="dzRec"><span><b>{{ .lcl.cl_rec_switch }}</b><small>{{ .lcl.cl_rec_switch_note }}</small></span>
+                            <input class="form-check-input" type="checkbox" role="switch" id="dzRec"></label>
+                        <div class="rz-off" id="dzRecOff" hidden>
+                            <p><i class="fa-solid fa-circle-pause"></i><span id="dzRecSince"></span></p>
+                            <p id="dzRecKeep"><i class="fa-solid fa-bell"></i><span></span></p>
+                        </div>
+                    </div>
+
+                    <div class="dz-sec">
                         <div class="dz-hrow">
                             <h4><i class="fa-regular fa-clock"></i>{{ .lcl.cl_light_schedule }}</h4>
                             <div class="sx-seg" id="dzSrc">
@@ -1483,6 +1493,7 @@
     "stageOne": {{ .lcl.cl_stage_one }}, "stageTwo": {{ .lcl.cl_stage_two }}, "stageAll": {{ .lcl.cl_stage_all }},
     "stageMixed": {{ .lcl.cl_stage_mixed }}, "furthest": {{ .lcl.cl_furthest }}, "stageLeft": {{ .lcl.cl_stage_left }}, "stageEmpty": {{ .lcl.cl_stage_empty }},
     "vpdHintSensor": {{ .lcl.cl_vpd_hint_sensor }}, "vpdHintNone": {{ .lcl.cl_vpd_hint_none }},
+    "recSince": {{ .lcl.cl_rec_since }}, "recKeepOne": {{ .lcl.cl_rec_keep_one }}, "recKeepMany": {{ .lcl.cl_rec_keep_many }}, "recNot": {{ .lcl.cl_rec_not }},
     "failed": {{ .lcl.failed_to_save_settings }}}</script>
 
 <!-- Activity Edit Modal -->

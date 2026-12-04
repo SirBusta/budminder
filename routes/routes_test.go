@@ -168,6 +168,7 @@ func TestAddProtectedApiRoutes_RegistersAllExpectedRoutes(t *testing.T) {
 		// Zones / metrics / activities CRUD
 		{"POST", "/zones"},
 		{"PUT", "/zones/:id"},
+		{"POST", "/zones/:id/recording"},
 		{"DELETE", "/zones/:id"},
 		{"POST", "/settings/climate"},
 		{"GET", "/settings/climate/zones"},

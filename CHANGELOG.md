@@ -25,6 +25,10 @@ used three parts.
 
 ## [Unreleased]
 
+### Added
+
+- Grow setup: **Record sensor readings**, a switch in each zone's **Edit Zone** window. Turn it off while a zone is empty, and BudMinder stops saving that zone's sensor readings and gives it no climate or offline-sensor alerts. Readings already saved are kept. Sensors with a sensor alert keep recording. Recording turns back on by itself when a plant is added to the zone or moved into it. The **Move to Drying** and **Move to Curing** windows offer to stop recording a zone when its last plant leaves. The Sensors page shows which zones are not recording, with a **Turn on recording** button.
+
 ### Changed
 
 - Plants: the **Move to Drying** and **Move to Curing** windows ask where the plant will dry or cure. Choosing another tent or zone moves the plant there, and BudMinder checks that zone's climate sensors against the Drying or Curing limits instead of the grow tent's.

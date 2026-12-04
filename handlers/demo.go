@@ -629,6 +629,7 @@ var demoRules = map[string]demoRule{
 	"DELETE /plant/:id/day/:date": {fields: map[string]demoCheck{}},
 	"POST /plant/status": {fields: map[string]demoCheck{
 		"plant_id": demoID, "status_id": demoID, "date": dDate(false), "zone_id": demoOptID,
+		"stop_recording": dOpt(dBool),
 	}},
 
 	// Add a plant from a strain the demo has; the server names it.
@@ -721,8 +722,9 @@ var demoRules = map[string]demoRule{
 		"light_sensor_id": demoOptID, "light_on_above": dOpt(dNum(0, 100000)), "stage_plant_id": demoOptID,
 		"vpd_temp_sensor_id": demoOptID, "vpd_humidity_sensor_id": demoOptID,
 		"vpd_source": dOpt(dOneOf("sensor", "calc")), "vpd_sensor_id": demoOptID,
-		"leaf_temp_offset": dOpt(dNum(-10, 10)),
+		"leaf_temp_offset": dOpt(dNum(-10, 10)), "recording": dOpt(dBool),
 	}},
+	"POST /zones/:id/recording": {fields: map[string]demoCheck{"recording": dBool}},
 
 	// Smoke reports: scores, tags and choices; photos can't be added.
 	"POST /smoke":                 {fields: demoSmokeFields},

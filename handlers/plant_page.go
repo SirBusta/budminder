@@ -41,6 +41,10 @@ type PlantPageZone struct {
 	ID      int    `json:"id"`
 	Name    string `json:"name"`
 	Sensors string `json:"sensors"`
+	// Plants in the zone now, and whether it records sensor readings: the
+	// window offers to stop recording a zone its last plant leaves.
+	Plants    int  `json:"plants"`
+	Recording bool `json:"recording"`
 }
 
 // plantPageZones lists every zone, by name, with its climate sensor state.
@@ -55,6 +59,7 @@ func plantPageZones(db *sql.DB) ([]PlantPageZone, error) {
 		inZone[s.ID] = s.ZoneID
 	}
 	derived := derivedVPDSensors(sensors)
+	living, _ := ZoneCounts(db) // living plants, as the Zones list counts them
 	out := []PlantPageZone{}
 	for id, z := range setups {
 		state := "none"
@@ -64,7 +69,7 @@ func plantPageZones(db *sql.DB) ([]PlantPageZone, error) {
 		case climateChoosable(id, sensors):
 			state = "unchosen"
 		}
-		out = append(out, PlantPageZone{ID: id, Name: z.Name, Sensors: state})
+		out = append(out, PlantPageZone{ID: id, Name: z.Name, Sensors: state, Plants: living[uint(id)], Recording: z.RecordingOffSince == nil})
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
 	return out, nil

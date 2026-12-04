@@ -587,6 +587,9 @@ type ZoneSetup struct {
 	VPDSource      string           `json:"vpd_source"` // "sensor", "calc" or ""
 	VPDSensorID    *int             `json:"vpd_sensor_id"`
 	LeafTempOffset *float64         `json:"leaf_temp_offset"`
+	// RecordingOffSince is when the zone stopped saving its sensors'
+	// readings; nil = recording. A zone that isn't recording isn't checked.
+	RecordingOffSince *time.Time `json:"recording_off_since"`
 }
 
 func sqlIntPtr(v sql.NullInt64) *int {
@@ -600,7 +603,7 @@ func sqlIntPtr(v sql.NullInt64) *int {
 // LoadZoneSetups reads every zone's climate configuration, by zone id.
 func LoadZoneSetups(db *sql.DB) (map[int]ZoneSetup, error) {
 	rows, err := db.Query(`SELECT id, name, light_schedule, light_sensor_id, light_on_above, stage_plant_id,
-		vpd_temp_sensor_id, vpd_humidity_sensor_id, COALESCE(vpd_source, ''), vpd_sensor_id, leaf_temp_offset FROM zones`)
+		vpd_temp_sensor_id, vpd_humidity_sensor_id, COALESCE(vpd_source, ''), vpd_sensor_id, leaf_temp_offset, recording_off_since FROM zones`)
 	if err != nil {
 		return nil, err
 	}
@@ -611,7 +614,8 @@ func LoadZoneSetups(db *sql.DB) (map[int]ZoneSetup, error) {
 		var sched sql.NullString
 		var light, plant, temp, hum, vpd sql.NullInt64
 		var above, leaf sql.NullFloat64
-		if err := rows.Scan(&z.ID, &z.Name, &sched, &light, &above, &plant, &temp, &hum, &z.VPDSource, &vpd, &leaf); err != nil {
+		var off sql.NullTime
+		if err := rows.Scan(&z.ID, &z.Name, &sched, &light, &above, &plant, &temp, &hum, &z.VPDSource, &vpd, &leaf, &off); err != nil {
 			return nil, err
 		}
 		if sched.Valid && sched.String != "" {
@@ -622,6 +626,10 @@ func LoadZoneSetups(db *sql.DB) (map[int]ZoneSetup, error) {
 		z.LightSensorID, z.LightOnAbove, z.StagePlantID = sqlIntPtr(light), nullPtr(above), sqlIntPtr(plant)
 		z.TempSensorID, z.HumSensorID, z.VPDSensorID = sqlIntPtr(temp), sqlIntPtr(hum), sqlIntPtr(vpd)
 		z.LeafTempOffset = nullPtr(leaf)
+		if off.Valid {
+			t := off.Time.UTC()
+			z.RecordingOffSince = &t
+		}
 		out[z.ID] = z
 	}
 	return out, rows.Err()
@@ -839,6 +847,9 @@ type climatePageZone struct {
 	Now      ZoneClimate               `json:"now"`
 	Options  []climateSensorOption     `json:"sensor_options"`
 	Readings map[string]climateReading `json:"readings"`
+	// KeepsRecording names the zone's sensors with a sensor alert: they keep
+	// recording when the zone's recording is off.
+	KeepsRecording []string `json:"keeps_recording"`
 	// Choosable: a temperature, humidity or VPD sensor in the zone to choose.
 	Choosable bool             `json:"choosable"`
 	Light     *zoneLightStatus `json:"light,omitempty"`
@@ -963,6 +974,7 @@ func ClimatePageData(c *gin.Context) ClimatePage {
 	if err != nil {
 		logger.Log.WithError(err).Warn("Failed to read open alerts")
 	}
+	keeps := alertSensorsByZone(db)
 	unitOf := map[int]string{}
 	byID := map[int]ManagedSensor{}
 	for _, s := range sensors {
@@ -970,7 +982,10 @@ func ClimatePageData(c *gin.Context) ClimatePage {
 		byID[s.ID] = s
 	}
 	for id, z := range setups {
-		pz := climatePageZone{ZoneSetup: z, Now: zones[id], Options: []climateSensorOption{}, Readings: map[string]climateReading{}, Alerts: []zoneAlert{}}
+		pz := climatePageZone{ZoneSetup: z, Now: zones[id], Options: []climateSensorOption{}, Readings: map[string]climateReading{}, Alerts: []zoneAlert{}, KeepsRecording: []string{}}
+		for _, s := range keeps[id] {
+			pz.KeepsRecording = append(pz.KeepsRecording, s.name)
+		}
 		for _, o := range open {
 			if o.ZoneID == id && o.Kind != alerts.KindSensor {
 				za := zoneAlert{Kind: o.Kind, Measure: o.Measure, Side: o.Side, Delivery: o.Delivery,

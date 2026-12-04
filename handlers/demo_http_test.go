@@ -590,3 +590,24 @@ func TestDemo_ClimateTargetsAndEditZone(t *testing.T) {
 		assertRefused(t, code, out, what)
 	}
 }
+
+// Recording on/off: Edit Zone's switch, the Sensors page's button and the
+// Move to Drying window's switch.
+func TestDemo_ZoneRecording(t *testing.T) {
+	t.Parallel()
+	e := newDemo(t)
+	zone := "/zones/" + strconv.Itoa(e.zone)
+	code, _ := e.json(t, "PUT", zone, map[string]any{"zone_name": "3x3 Tent", "recording": false})
+	assert.Equal(t, http.StatusOK, code)
+	code, out := e.json(t, "PUT", zone, map[string]any{"zone_name": "3x3 Tent", "recording": "off"})
+	assertRefused(t, code, out, "recording as text")
+	code, _ = e.json(t, "POST", zone+"/recording", map[string]any{"recording": true})
+	assert.Equal(t, http.StatusOK, code)
+	for what, body := range map[string]map[string]any{
+		"text value":  {"recording": "on"},
+		"extra field": {"recording": true, "zone_name": "x"},
+	} {
+		code, out := e.json(t, "POST", zone+"/recording", body)
+		assertRefused(t, code, out, what)
+	}
+}

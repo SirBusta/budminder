@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"isley/handlers"
+	"isley/model"
 	"isley/model/types"
 	"isley/tests/testutil"
 )
@@ -55,11 +56,17 @@ func TestPlantPage_ZonesWithClimateSensorState(t *testing.T) {
 
 	got := plantPageZones(t, e.page(t, "/plant/"+strconv.Itoa(plant)))
 	assert.Equal(t, []handlers.PlantPageZone{
-		{ID: closet, Name: "Dry closet", Sensors: "none"},
-		{ID: moved, Name: "Moved sensor", Sensors: "none"},
-		{ID: tent, Name: "Tent", Sensors: "chosen"},
-		{ID: vcure, Name: "vcure", Sensors: "unchosen"},
+		{ID: closet, Name: "Dry closet", Sensors: "none", Recording: true},
+		{ID: moved, Name: "Moved sensor", Sensors: "none", Recording: true},
+		{ID: tent, Name: "Tent", Sensors: "chosen", Plants: 1, Recording: true},
+		{ID: vcure, Name: "vcure", Sensors: "unchosen", Recording: true},
 	}, got, "sorted by name, ignoring case")
+
+	// The window offers to stop recording a zone its last plant leaves, and
+	// says when a zone isn't recording.
+	require.NoError(t, model.StopZoneRecording(e.db, vcure))
+	got = plantPageZones(t, e.page(t, "/plant/"+strconv.Itoa(plant)))
+	assert.False(t, got[3].Recording)
 
 	// Guests can't move plants: no zones for them.
 	d, err := handlers.BuildPlantPageData(e.db, types.Plant{ID: uint(plant), ZoneID: tent}, false, "en", map[string]string{})

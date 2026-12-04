@@ -9,6 +9,7 @@ import (
 	"isley/utils"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -44,6 +45,9 @@ type HomeReading struct {
 	Value  *float64 `json:"value"`
 	LastAt int64    `json:"last_at"`
 	Stale  bool     `json:"stale"`
+	// NotRecording: the zone's recording is off and this sensor isn't kept
+	// (no sensor alert), so its value is the last one saved. Never stale.
+	NotRecording bool `json:"not_recording,omitempty"`
 	// Climate: "ok", "toward" or "reached" for a zone's chosen climate sensors.
 	Climate climate.State `json:"climate,omitempty"`
 }
@@ -263,6 +267,7 @@ func homeTents(c *gin.Context, db *sql.DB, pollSeconds int, plants []HomePlant) 
 	}
 
 	sensors := withClimate(db, ListManagedSensors(db, pollSeconds), requestLocation(c))
+	off := ZonesNotRecording(db)
 	for _, s := range sensors {
 		if byZone[s.ZoneID] == nil && s.ZoneID != 0 && !s.Hidden && s.ShowHome && !isPortType(s.Type) && s.Value != nil {
 			add(s.ZoneID, s.Zone)
@@ -278,11 +283,14 @@ func homeTents(c *gin.Context, db *sql.DB, pollSeconds int, plants []HomePlant) 
 		if s.Climate != nil {
 			r.Climate = s.Climate.State
 		}
+		if z, ok := off[s.ZoneID]; ok && !slices.Contains(z.Kept, s.ID) {
+			r.NotRecording, r.Stale, r.Climate = true, false, ""
+		}
 		if isPortType(s.Type) {
 			t.Ports = append(t.Ports, r)
 		} else if s.ShowHome {
 			t.Readings = append(t.Readings, r)
-		} else if s.Stale && s.LastAt > 0 {
+		} else if r.Stale && s.LastAt > 0 {
 			t.Quiet = append(t.Quiet, r)
 		}
 	}

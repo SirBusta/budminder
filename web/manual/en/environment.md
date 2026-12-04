@@ -18,6 +18,10 @@ For tents connected to an AC Infinity controller, the lower section of the page 
 
 If a tent displays no charts, its sensors have not yet been assigned to that zone or have been set to hidden. You can adjust zone assignments and visibility settings under [Manage sensors](/manual/manage-sensors).
 
+## Not recording
+
+When a zone's **Record sensor readings** switch is off (see [Edit Zone](/manual/grow-setup#zones)), a bar at the top of its tab shows the date recording stopped, and its sensor cards say **Not recording**. Each chart shows a dashed **Recording off** line where recording stopped. Click **Turn on recording** in the bar to start saving readings again. Sensors with a sensor alert keep recording and show normally.
+
 ## Exporting readings
 
 Click **Export readings**, next to **Manage sensors**, to save sensor readings as a spreadsheet file. The link appears only when you are signed in.

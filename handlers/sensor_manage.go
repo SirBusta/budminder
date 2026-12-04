@@ -650,6 +650,10 @@ func thinSeries(points []seriesPoint, start, end time.Time, n int, usePeak bool)
 type pageZone struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`
+	// RecordingOffSince is set while the zone doesn't record its sensors'
+	// readings; Kept lists its sensors still recorded (sensor alerts).
+	RecordingOffSince *time.Time `json:"recording_off_since,omitempty"`
+	Kept              []int      `json:"kept,omitempty"`
 }
 
 // SensorsPageData is the JSON the Environment page (prefix "en_") and the
@@ -665,8 +669,14 @@ func SensorsPageData(c *gin.Context, prefix string, lang string, translations ma
 		}
 	}
 	zones := []pageZone{}
+	off := ZonesNotRecording(db)
 	for _, z := range store.Zones() {
-		zones = append(zones, pageZone{ID: int(z.ID), Name: z.Name})
+		pz := pageZone{ID: int(z.ID), Name: z.Name}
+		if r, ok := off[int(z.ID)]; ok {
+			since := r.Since
+			pz.RecordingOffSince, pz.Kept = &since, r.Kept
+		}
+		zones = append(zones, pz)
 	}
 	sort.Slice(zones, func(a, b int) bool { return strings.ToLower(zones[a].Name) < strings.ToLower(zones[b].Name) })
 	data := gin.H{

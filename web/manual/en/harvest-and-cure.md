@@ -6,6 +6,8 @@ On harvest day, advance the plant to **Drying** on its growth stage track. See [
 
 The **Move to Drying** window also asks **Where will it dry?**, with the plant's current tent or zone already chosen. If the plant dries somewhere else, such as a drying tent or a drying and curing unit, choose that tent or zone. The plant moves there when you click **Move to Drying**. BudMinder then checks that zone's climate sensors against the Drying limits in [Climate targets and limits](/manual/grow-setup#climate-targets-and-limits), not the grow tent's sensors. A note under the list says whether BudMinder checks the zone. If it has no climate sensors chosen, click **Choose sensors**. **Move to Curing** asks **Where will it cure?** in the same way, and BudMinder then checks the zone against the Curing limits.
 
+When the plant is the last one leaving its tent, the window also shows a **Record sensor readings** switch for that tent. Turn it off to stop saving the empty tent's sensor readings. Readings already saved are kept, and recording turns back on when a plant is added to the tent or moved into it. If the tent or zone you choose is not recording, the list marks it **not recording** and a note says recording will turn back on there.
+
 Once drying begins, the plant moves from the **Growing** tab to the **Harvested** tab on the Plants page, and active task alerts clear from the Today dashboard. The plant profile replaces estimated harvest projections with **Harvested** and the completed date.
 
 ## Drying and curing

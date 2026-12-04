@@ -228,12 +228,18 @@
         if ((st !== "drying" && st !== "curing") || !ZONES.length) return "";
         const known = ZONES.some(z => z.id === P.zone_id);
         const opts = (known ? [] : [`<option value="">${esc(tr("pp_no_zone"))}</option>`]).concat(ZONES.map(z =>
-            `<option value="${z.id}"${z.id === P.zone_id ? " selected" : ""}>${esc(z.id === P.zone_id ? tr("pp_zone_current", { zone: z.name }) : z.name)}</option>`));
+            `<option value="${z.id}"${z.id === P.zone_id ? " selected" : ""}>${esc((z.id === P.zone_id ? tr("pp_zone_current", { zone: z.name }) : z.name) + (z.recording ? "" : " · " + tr("pp_rec_not")))}</option>`));
+        // The last plant leaving its zone: offer to stop recording it.
+        const from = ZONES.find(z => z.id === P.zone_id);
+        const stop = from && from.recording && from.plants === 1 ? `<label class="fm-sw form-switch rz-stop" id="ppRecStop" for="ppRecStopBox" hidden>
+            <span><b>${esc(tr("pp_rec_keep", { zone: from.name }))}</b><small>${esc(tr("pp_rec_keep_note"))}</small></span>
+            <input class="form-check-input" type="checkbox" role="switch" id="ppRecStopBox" checked></label>` : "";
         return `<div class="pp-where" data-stage="${st}">
             <label class="form-label small text-muted mb-1" for="ppStageZone">${esc(tr(st === "drying" ? "pp_where_dry" : "pp_where_cure"))}</label>
             <select class="form-select form-select-sm mx-auto" id="ppStageZone"${ZONES.length === 1 && known ? " disabled" : ""}>${opts.join("")}</select>
             <p class="pp-where-note" id="ppStageNote"></p>
-            <p class="pp-where-move" id="ppStageMoves" hidden><i class="fa-solid fa-arrow-right-arrow-left me-1"></i><span></span></p></div>`;
+            <p class="pp-where-move" id="ppStageMoves" hidden><i class="fa-solid fa-arrow-right-arrow-left me-1"></i><span></span></p>
+            <p class="pp-where-move rz-on" id="ppRecOn" hidden><i class="fa-solid fa-circle-play me-1"></i><span></span></p>${stop}</div>`;
     }
     function zoneNote() {
         const sel = $("ppStageZone"), note = $("ppStageNote"), moves = $("ppStageMoves");
@@ -252,6 +258,10 @@
         const from = ZONES.find(x => x.id === P.zone_id);
         moves.hidden = !z || z.id === P.zone_id;
         if (z) moves.querySelector("span").textContent = from ? tr("pp_zone_moves", { from: from.name, to: z.name }) : tr("pp_zone_moves_to", { to: z.name });
+        const away = !!z && z.id !== P.zone_id, on = $("ppRecOn");
+        on.hidden = !away || z.recording;
+        if (!on.hidden) on.querySelector("span").textContent = tr("pp_rec_back_on", { zone: z.name });
+        if ($("ppRecStop")) $("ppRecStop").hidden = !away;
     }
 
     function openStageMove(statusID) {
@@ -281,7 +291,10 @@
             const date = $("ppStageDate").value || TODAY;
             const body = { plant_id: P.id, status_id: statusID, date: `${date}T${nowTime()}` };
             const zone = $("ppStageZone") ? +$("ppStageZone").value : 0;
-            if (zone && zone !== P.zone_id) body.zone_id = zone;
+            if (zone && zone !== P.zone_id) {
+                body.zone_id = zone;
+                if ($("ppRecStopBox") && !$("ppRecStopBox").checked) body.stop_recording = true;
+            }
             go.disabled = true;
             try {
                 await api("POST", "/plant/status", body);

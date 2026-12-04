@@ -145,8 +145,11 @@
             (s.show_home ? `<span class="sm-chip home">${esc(t("sm_chip_home"))}</span>` : "") +
             (n ? `<span class="sm-chip plant" title="${esc(names)}">${esc(t(n === 1 ? "sm_one_plant" : "sm_n_plants", { n }))}</span>` : "");
     }
+    // A sensor of a zone that isn't recording (no sensor alert keeps it):
+    // its old reading is expected, so it isn't marked as stopped.
+    const notRecording = s => { const z = zones.find(x => x.id === s.zone_id); return !!(z && z.recording_off_since) && !(z.kept || []).includes(s.id); };
     function row(s) {
-        const stale = s.stale || !s.last_at;
+        const off = notRecording(s), stale = !off && (s.stale || !s.last_at);
         const lastTxt = s.last_at ? t("sm_last_reading", { ago: ago(s.last_at) }) : t("sm_no_reading");
         return `<div class="sm-row ${s.hidden ? "hidden-s" : ""}">
             <span class="live ${stale ? "stale" : ""}" title="${esc(stale ? lastTxt : t("sm_reporting"))}" aria-label="${esc(stale ? lastTxt : t("sm_reporting"))}"></span>
@@ -168,13 +171,14 @@
         const src = document.getElementById("smSrc").value, showH = document.getElementById("smHidden").checked;
         const filtering = q || src || !showH;
         const list = sensors.filter(s => (!q || (s.name + " " + s.device + " " + typeLabel(s)).toLowerCase().includes(q)) && (!src || s.source === src) && (showH || !s.hidden));
-        const groups = [...zones.map(z => ({ id: z.id, name: z.name })), { id: 0, name: t("sm_no_tent") }];
+        const groups = [...zones.map(z => ({ id: z.id, name: z.name, off: !!z.recording_off_since })), { id: 0, name: t("sm_no_tent") }];
         const html = groups.map(z => {
             const rows = list.filter(s => (s.zone_id || 0) === z.id).sort(rowOrder);
             const total = sensors.filter(s => (s.zone_id || 0) === z.id).length;
             if (!rows.length && (filtering || z.id === 0 || total)) return "";
             const head = `<div class="sm-zone-h"><i class="fa-solid ${z.id ? zoneIcon(z.name) : "fa-circle-question"}"></i><h2>${esc(z.name)}</h2>
                 <span class="n">${esc(rows.length ? t(rows.length === 1 ? "sm_n_sensor_one" : "sm_n_sensors", { n: rows.length }) : t("sm_no_sensors_yet"))}</span>
+                ${z.off ? `<span class="sm-rz"><i class="fa-solid fa-circle-pause me-1"></i>${esc(t("sm_rec_not"))}</span>` : ""}
                 ${z.id && rows.some(s => s.show_env && !s.hidden) ? `<a href="/sensors#zone=${z.id}">${esc(t("sm_view_charts"))} <i class="fa-solid fa-arrow-right ms-1"></i></a>` : ""}</div>`;
             if (!rows.length) return `<div class="sm-zone">${head}<div class="sm-zone-empty">${esc(t("sm_zone_empty"))}</div></div>`;
             return `<div class="sm-zone">${head}${rows.map(row).join("")}</div>`;

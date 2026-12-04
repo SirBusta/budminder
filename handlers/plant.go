@@ -130,6 +130,12 @@ func AddPlant(c *gin.Context) {
 		apiInternalError(c, "api_failed_to_create_plant")
 		return
 	}
+	// A plant added to a zone that isn't recording turns its recording back on.
+	if err := model.ResumeZoneRecording(tx, input.ZoneID); err != nil {
+		fieldLogger.WithError(err).Error("Failed to turn zone recording back on")
+		apiInternalError(c, "api_failed_to_create_plant")
+		return
+	}
 
 	if input.DecrementSeedCount {
 		// Using the last seed also clears the stocked date (nothing left to date).
@@ -1081,12 +1087,23 @@ func UpdatePlant(c *gin.Context) {
 	input.StartDT = utils.NormalizeDateTimeLocal(input.StartDT)
 	input.Date = utils.NormalizeDateTimeLocal(input.Date)
 
+	var fromZone sql.NullInt64
+	if err := db.QueryRow("SELECT zone_id FROM plant WHERE id = $1", input.PlantID).Scan(&fromZone); err != nil && err != sql.ErrNoRows {
+		fieldLogger.WithError(err).Warn("Failed to read the plant's zone")
+	}
+
 	//Update the plant
 	_, err := db.Exec("UPDATE plant SET name = $1, description = $2, zone_id = $3, strain_id = $4, clone = $5, start_dt = $6, harvest_weight = $7 WHERE id = $8", input.PlantName, input.PlantDescription, input.ZoneID, input.StrainID, isClone, input.StartDT, input.HarvestWeight, input.PlantID)
 	if err != nil {
 		fieldLogger.WithError(err).Error("Failed to update plant")
 		apiInternalError(c, "api_failed_to_update_plant")
 		return
+	}
+	// Moved into a zone that isn't recording: its recording turns back on.
+	if input.ZoneID != nil && (!fromZone.Valid || int(fromZone.Int64) != *input.ZoneID) {
+		if err := model.ResumeZoneRecording(db, input.ZoneID); err != nil {
+			fieldLogger.WithError(err).Warn("Failed to turn zone recording back on")
+		}
 	}
 
 	// Only update the Plant Status Log if a status was provided in the request

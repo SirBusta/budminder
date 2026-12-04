@@ -12,6 +12,7 @@ import (
 
 	"isley/config"
 	"isley/homeassistant"
+	"isley/model"
 	"isley/vivosun"
 )
 
@@ -91,11 +92,14 @@ func lastGood(h config.IntegrationHealth, newest time.Time, hasReadings bool) in
 
 // newestReading is the time of the newest reading from any of a source's
 // sensors (each sensor's newest via its index, then the latest of those).
+// Sensors in a zone that isn't recording are left out: they get no new
+// readings on purpose.
 func newestReading(db *sql.DB, source string) (time.Time, bool) {
 	var at sql.NullTime
 	err := db.QueryRow(`
 		SELECT sd.create_dt FROM sensor_data sd
-		WHERE sd.id = (SELECT MAX((SELECT MAX(id) FROM sensor_data WHERE sensor_id = s.id)) FROM sensors s WHERE s.source = $1)`,
+		WHERE sd.id = (SELECT MAX((SELECT MAX(id) FROM sensor_data WHERE sensor_id = s.id)) FROM sensors s
+			WHERE s.source = $1 AND s.id NOT IN (`+model.PausedSensorsSQL+`))`,
 		source).Scan(&at)
 	if err != nil || !at.Valid {
 		return time.Time{}, false

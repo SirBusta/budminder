@@ -48,7 +48,7 @@
     // Zones whose limits are never checked: plants, temperature, humidity or
     // VPD sensors to choose from, none chosen, and a Low or High limit in use
     // (ClimateUnchecked in handlers/climate_unchecked.go). Shown in amber.
-    const unchecked = () => anyLimit() ? ZONES.filter(z => z.now.stage.stage && !Object.keys(z.now.sensors || {}).length && z.choosable) : [];
+    const unchecked = () => anyLimit() ? ZONES.filter(z => z.now.stage.stage && !Object.keys(z.now.sensors || {}).length && z.choosable && !z.recording_off_since) : [];
     const chooseLink = z => `<a href="#" data-choose-zone="${z.id}">${esc(T.ncChoose)}</a>`;
     function rowOf(z, k) {
         const st = z.now.stage.stage;
@@ -278,6 +278,7 @@
         const icon = /outdoor|outside/i.test(z.name) ? "fa-tree" : "fa-tent";
         const name = `<b><i class="fa-solid ${icon}"></i>${esc(z.name)}</b>`;
         const stage = z.now.stage.stage;
+        if (z.recording_off_since) return `<div class="ax-zone"><div class="ax-zone-h">${name}<span class="ax-pill"><i class="fa-solid fa-circle-pause me-1"></i>${esc(T.recNot)}</span></div></div>`;
         if (!stage) return `<div class="ax-zone"><div class="ax-zone-h">${name}<span class="ax-pill"><i class="fa-solid fa-circle-minus me-1"></i>${esc(T.zNoPlants)}</span></div></div>`;
         let stageTxt = T[stage];
         if (stage === "flower") stageTxt += ", " + fill(T.week, { n: z.now.stage.week });
@@ -497,6 +498,7 @@
                 sc.innerHTML = `<span class="zn-src"><i class="fa-regular fa-clock"></i>${esc(fill(T.schedShort, { on: clock(t[0]), h: +hrs.toFixed(1) }))}` +
                     (z.light_sensor_id ? ` <i class="fa-solid fa-lightbulb ms-1 cl-g" title="${esc(T.lightChecked)}"></i>` : "") + `</span>`;
             }
+            if (z.recording_off_since) { nc.innerHTML = `<span class="zn-now rz"><i class="fa-solid fa-circle-pause"></i>${esc(T.recNot)}</span>`; return; }
             if (!stage) { nc.innerHTML = `<span class="zn-now text-muted">—</span>`; return; }
             let txt = T[stage];
             if (stage === "flower") txt += ", " + fill(T.week, { n: z.now.stage.week });
@@ -601,12 +603,34 @@
         $("dzStage").innerHTML = ps.map((p, i) => `<option value="${i === 0 ? "" : p.id}"${(chosen ? p.id === chosen : i === 0) ? " selected" : ""}>` +
             `${esc(p.name)} (${esc(desc(p))})${i === 0 ? " – " + esc(T.furthest) : ""}</option>`).join("");
     }
+    // Record sensor readings: off since a date (UTC, shown in the Settings time
+    // zone); sensors with a sensor alert keep recording.
+    const LANG = document.documentElement.lang || undefined;
+    function dayOf(iso) {
+        const d = iso ? new Date(iso) : new Date(), o = { month: "short", day: "numeric", year: "numeric" };
+        try { return d.toLocaleDateString(LANG, Object.assign({ timeZone: D.time_zone || undefined }, o)); } catch (e) { return d.toLocaleDateString(LANG, o); }
+    }
+    const listOf = names => {
+        try { return new Intl.ListFormat(LANG, { type: "conjunction" }).format(names); } catch (e) { return names.join(", "); }
+    };
+    function recNote() {
+        const off = !$("dzRec").checked, keep = (cur && cur.keeps_recording) || [];
+        $("dzRecOff").hidden = !off;
+        if (!off) return;
+        $("dzRecSince").textContent = fill(T.recSince, { date: dayOf(cur && cur.recording_off_since) });
+        $("dzRecKeep").hidden = !keep.length;
+        $("dzRecKeep").querySelector("span").textContent = keep.length === 1 ? fill(T.recKeepOne, { sensor: keep[0] }) : fill(T.recKeepMany, { sensors: listOf(keep) });
+    }
+    $("dzRec").addEventListener("change", recNote);
+
     function openZone(id) {
         const z = zoneById(id);
         if (!z) return;
         cur = z;
         $("zoneId").value = z.id;
         $("editZoneName").value = z.name;
+        $("dzRec").checked = !z.recording_off_since;
+        recNote();
         const sched = z.light_schedule && Object.keys(z.light_schedule).length ? z.light_schedule : null;
         $("dzRows").querySelectorAll("tr").forEach(tr => {
             const t = (sched && sched[tr.dataset.s]) || DEFAULT_SCHED[tr.dataset.s];
@@ -687,6 +711,7 @@
             vpd_source: $("dzRd").style.display === "none" ? null : vpdSrc,
             vpd_sensor_id: vpdSrc === "sensor" ? intOrNull($("dzVpdSensor").value) : null,
             leaf_temp_offset: vpdSrc === "calc" ? (isNaN(offset) ? -2 : offset) : null,
+            recording: $("dzRec").checked,
         };
         // A plant that already left the zone can't be kept as the choice.
         if (body.stage_plant_id && cur && !(cur.now.stage.plants || []).some(p => p.id === body.stage_plant_id)) body.stage_plant_id = null;
